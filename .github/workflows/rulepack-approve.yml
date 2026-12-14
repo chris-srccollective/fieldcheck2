@@ -1,0 +1,33 @@
+# Run by hand (Actions tab → "Approve rule pack" → Run workflow) after merging a rule pack
+# pull request. Marks the pack on main as reviewed; phones pick it up within about 12 hours.
+name: Approve rule pack
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewer:
+        description: Your name, as it should appear in the app
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run pack:approve -- --by "$REVIEWER"
+        env:
+          REVIEWER: ${{ inputs.reviewer }}
+      - env:
+          REVIEWER: ${{ inputs.reviewer }}
+        run: |
+          git config user.name "fieldcheck-bot"
+          git config user.email "fieldcheck-bot@users.noreply.github.com"
+          git add rulepacks src/data/rulepack-tx-whitetail-2026-27.json
+          git commit -m "Approve rule pack ($REVIEWER)"
+          git push

@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "FieldCheck",
+    "slug": "fieldcheck",
+    "scheme": "fieldcheck",
+    "version": "0.2.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0E120F",
+    "ios": {
+      "bundleIdentifier": "com.fieldcheck.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.fieldcheck.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0E120F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-image",
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "FieldCheck uses your location to find which county's hunting rules apply and to tag your scouting notes. It works without cell service."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "FieldCheck uses the camera for scouting photos and the antler spread aid.",
+          "photosPermission": "FieldCheck lets you attach photos from your library to scouting entries and the spread aid."
+        }
+      ]
+    ],
+    "extra": {
+      "rulePackUrl": ""
+    }
+  }
+}

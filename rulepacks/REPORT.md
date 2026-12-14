@@ -1,0 +1,259 @@
+# Rule pack build 2026-12-14
+
+Season 2026-2027 · 252 counties built · 2 with no whitetail season · 0 need review · 0 unmatched
+
+## Changes (247)
+
+- **Anderson**: added
+- **Andrews**: added
+- **Angelina**: added
+- **Aransas**: added
+- **Archer**: added
+- **Armstrong**: added
+- **Atascosa**: added
+- **Austin**: added
+- **Bailey**: added
+- **Bandera**: added
+- **Bastrop**: added
+- **Baylor**: added
+- **Bee**: added
+- **Bell**: added
+- **Bexar**: added
+- **Blanco**: added
+- **Borden**: added
+- **Bosque**: added
+- **Bowie**: added
+- **Brazoria**: added
+- **Brewster**: added
+- **Briscoe**: added
+- **Brooks**: added
+- **Brown**: added
+- **Burleson**: added
+- **Burnet**: added
+- **Caldwell**: added
+- **Calhoun**: added
+- **Callahan**: added
+- **Cameron**: added
+- **Camp**: added
+- **Carson**: added
+- **Cass**: added
+- **Castro**: added
+- **Chambers**: added
+- **Cherokee**: added
+- **Childress**: added
+- **Clay**: added
+- **Cochran**: added
+- **Coke**: added
+- **Coleman**: added
+- **Collin**: Entire county: antlerless {"mode":"anyOpenSeason"} → {"mode":"windows","alsoDuring":[],"generalWindows":[{"start":"2026-11-07","end":"2027-01-03"}],"outsideWindows":"unknown"}; Entire county: notes ["During youth and general seasons only archery equipment and crossbows are lawful, including MLDP properties not fully enclosed by a 7-foot high fence.","Crossbows are unlawful during Archery Only season except for hunters with a physician-certified upper-limb disability."] → ["During youth and general seasons, lawful means are restricted to lawful archery equipment and crossbows only, including MLDP properties that are NOT completely surrounded by a high fence of at least seven feet in height that is capable of retaining deer at all times. During archery-only season, crossbows are unlawful except for individuals with a physician-certified, upper-limb disability as defined in the means and methods section."]
+- **Collingsworth**: added
+- **Colorado**: added
+- **Comal**: added
+- **Comanche**: added
+- **Concho**: added
+- **Cooke**: added
+- **Coryell**: added
+- **Cottle**: added
+- **Crane**: added
+- **Crockett**: added
+- **Crosby**: added
+- **Culberson**: added
+- **Dallam**: added
+- **Dallas**: added
+- **Dawson**: added
+- **Deaf Smith**: added
+- **Delta**: added
+- **Denton**: added
+- **DeWitt**: added
+- **Dickens**: added
+- **Dimmit**: added
+- **Donley**: added
+- **Duval**: added
+- **Eastland**: added
+- **Ector**: added
+- **Edwards**: added
+- **Ellis**: added
+- **Erath**: added
+- **Falls**: added
+- **Fannin**: added
+- **Fayette**: added
+- **Fisher**: added
+- **Floyd**: added
+- **Foard**: added
+- **Fort Bend**: added
+- **Franklin**: added
+- **Freestone**: added
+- **Gaines**: added
+- **Galveston**: added
+- **Garza**: added
+- **Gillespie**: added
+- **Glasscock**: added
+- **Goliad**: added
+- **Gonzales**: added
+- **Gray**: added
+- **Grayson**: added
+- **Gregg**: added
+- **Grimes**: added
+- **Guadalupe**: added
+- **Hale**: added
+- **Hall**: added
+- **Hamilton**: added
+- **Hansford**: added
+- **Hardeman**: added
+- **Hardin**: added
+- **Harris**: added
+- **Harrison**: added
+- **Hartley**: added
+- **Haskell**: added
+- **Hays**: added
+- **Hemphill**: added
+- **Henderson**: added
+- **Hidalgo**: added
+- **Hill**: added
+- **Hockley**: added
+- **Hood**: added
+- **Hopkins**: added
+- **Houston**: added
+- **Howard**: added
+- **Hunt**: added
+- **Hutchinson**: added
+- **Irion**: added
+- **Jackson**: added
+- **Jasper**: added
+- **Jeff Davis**: added
+- **Jefferson**: added
+- **Jim Hogg**: added
+- **Jim Wells**: added
+- **Johnson**: added
+- **Jones**: added
+- **Karnes**: added
+- **Kaufman**: added
+- **Kendall**: added
+- **Kenedy**: added
+- **Kent**: added
+- **Kerr**: added
+- **Kimble**: added
+- **King**: added
+- **Kinney**: added
+- **Kleberg**: added
+- **Knox**: added
+- **La Salle**: added
+- **Lamar**: added
+- **Lamb**: added
+- **Lampasas**: added
+- **Lavaca**: added
+- **Lee**: added
+- **Leon**: added
+- **Liberty**: added
+- **Limestone**: added
+- **Lipscomb**: added
+- **Live Oak**: added
+- **Loving**: added
+- **Lubbock**: added
+- **Lynn**: added
+- **Madison**: added
+- **Marion**: added
+- **Martin**: added
+- **Mason**: added
+- **Matagorda**: added
+- **Maverick**: added
+- **McCulloch**: added
+- **McLennan**: added
+- **McMullen**: added
+- **Medina**: added
+- **Menard**: added
+- **Midland**: added
+- **Milam**: added
+- **Mills**: added
+- **Mitchell**: added
+- **Montague**: added
+- **Montgomery**: added
+- **Moore**: added
+- **Morris**: added
+- **Motley**: added
+- **Nacogdoches**: added
+- **Navarro**: added
+- **Newton**: Entire county: notes ["No antlerless harvest on National Forest Service property during the Nov. 7-29 General Season antlerless days."] → ["No antlerless harvest on National Forest Service property during the General Season antlerless days."]
+- **Nolan**: added
+- **Nueces**: added
+- **Ochiltree**: added
+- **Oldham**: added
+- **Orange**: added
+- **Palo Pinto**: added
+- **Panola**: added
+- **Parker**: added
+- **Parmer**: added
+- **Pecos**: added
+- **Polk**: added
+- **Potter**: added
+- **Presidio**: added
+- **Rains**: added
+- **Randall**: added
+- **Reagan**: added
+- **Real**: added
+- **Red River**: added
+- **Reeves**: added
+- **Refugio**: added
+- **Roberts**: added
+- **Robertson**: added
+- **Rockwall**: added
+- **Runnels**: added
+- **Rusk**: added
+- **Sabine**: added
+- **San Augustine**: added
+- **San Jacinto**: added
+- **San Patricio**: added
+- **San Saba**: added
+- **Schleicher**: added
+- **Scurry**: added
+- **Shackelford**: added
+- **Shelby**: added
+- **Sherman**: added
+- **Smith**: added
+- **Somervell**: added
+- **Starr**: added
+- **Stephens**: added
+- **Sterling**: added
+- **Stonewall**: added
+- **Sutton**: added
+- **Swisher**: added
+- **Tarrant**: added
+- **Taylor**: added
+- **Terrell**: added
+- **Terry**: added
+- **Throckmorton**: added
+- **Titus**: added
+- **Tom Green**: added
+- **Travis**: East of IH 35: id "east-ih35" → "east-of-ih-35"; West of IH 35: id "west-ih35" → "west-of-ih-35"
+- **Trinity**: added
+- **Tyler**: added
+- **Upshur**: added
+- **Upton**: added
+- **Uvalde**: added
+- **Val Verde**: added
+- **Van Zandt**: added
+- **Victoria**: added
+- **Walker**: added
+- **Waller**: added
+- **Ward**: added
+- **Washington**: added
+- **Wharton**: added
+- **Wheeler**: added
+- **Wichita**: added
+- **Wilbarger**: added
+- **Willacy**: added
+- **Williamson**: added
+- **Wilson**: added
+- **Winkler**: added
+- **Wise**: added
+- **Wood**: added
+- **Yoakum**: added
+- **Young**: added
+- **Zapata**: added
+- **Zavala**: added
+
+## Before approving
+
+- Spot-check at least 5 changed counties against the official TPWD page.
+- Check statewide season dates and limits in the pack (they are not scraped).
+- Then run `npm run pack:approve -- --by "Your Name"` and merge.

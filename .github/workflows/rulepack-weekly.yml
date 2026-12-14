@@ -1,0 +1,41 @@
+# Every Monday morning: read all TPWD county pages, rebuild the rule pack, and open a
+# pull request if anything changed. Nothing reaches phones until a person approves it.
+name: Weekly rule pack check
+
+on:
+  schedule:
+    - cron: '17 12 * * 1' # Mondays 12:17 UTC (6:17 a.m. Central)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: Read TPWD county pages and build the pack
+        run: npm run pack:build
+      - name: Open a pull request if the rules changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OLD=$(git show HEAD:rulepacks/tx-whitetail.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).contentHash||""))')
+          NEW=$(node -p 'require("./rulepacks/tx-whitetail.json").contentHash')
+          if [ "$OLD" = "$NEW" ]; then echo "No rule changes."; exit 0; fi
+          BRANCH="rulepack/$(date +%Y-%m-%d)"
+          git config user.name "fieldcheck-bot"
+          git config user.email "fieldcheck-bot@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add rulepacks src/data/rulepack-tx-whitetail-2026-27.json
+          git commit -m "Rule pack update $(date +%Y-%m-%d)"
+          git push -u origin "$BRANCH"
+          gh pr create --title "Rule pack update $(date +%Y-%m-%d)" --body-file rulepacks/REPORT.md

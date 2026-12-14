@@ -1,0 +1,122 @@
+// Offline storage: scouting/harvest log and settings in SQLite; photos copied into app storage.
+import * as SQLite from 'expo-sqlite';
+import { Directory, File, Paths } from 'expo-file-system';
+import type { BagStatus, TriState, Weapon } from '../engine/types';
+
+export type EntryKind = 'sighting' | 'sign' | 'harvest';
+
+export interface LogEntry {
+  id: number;
+  kind: EntryKind;
+  createdAt: number;
+  date: string;
+  lat: number | null;
+  lon: number | null;
+  fips: string | null;
+  countyName: string | null;
+  unitId: string | null;
+  deerKind: 'buck' | 'antlerless' | null;
+  unbranched: TriState | null;
+  spread13: TriState | null;
+  onMldp: number;
+  photoUri: string | null;
+  notes: string;
+}
+
+export interface Settings {
+  weapon: Weapon;
+  isYouth: boolean;
+  hasArcheryEndorsement: boolean;
+  onMldpProperty: boolean;
+}
+
+const DEFAULT_SETTINGS: Settings = { weapon: 'rifle', isYouth: false, hasArcheryEndorsement: true, onMldpProperty: false };
+
+let db: SQLite.SQLiteDatabase | null = null;
+function getDb() {
+  if (db) return db;
+  db = SQLite.openDatabaseSync('fieldcheck.db');
+  db.execSync(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      createdAt INTEGER NOT NULL,
+      date TEXT NOT NULL,
+      lat REAL, lon REAL,
+      fips TEXT, countyName TEXT, unitId TEXT,
+      deerKind TEXT, unbranched TEXT, spread13 TEXT,
+      onMldp INTEGER NOT NULL DEFAULT 0,
+      photoUri TEXT,
+      notes TEXT NOT NULL DEFAULT '',
+      synced INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    -- v0.1 used short area ids for Travis County; the generated packs use TPWD's area names.
+    UPDATE entries SET unitId = 'east-of-ih-35' WHERE fips = '48453' AND unitId = 'east-ih35';
+    UPDATE entries SET unitId = 'west-of-ih-35' WHERE fips = '48453' AND unitId = 'west-ih35';
+  `);
+  return db;
+}
+
+export function getKv(k: string): string | null {
+  return getDb().getFirstSync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k)?.v ?? null;
+}
+export function setKv(k: string, v: string) {
+  getDb().runSync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, v);
+}
+
+export function loadSettings(): Settings {
+  const row = getDb().getFirstSync<{ v: string }>('SELECT v FROM kv WHERE k = ?', 'settings');
+  if (!row) return DEFAULT_SETTINGS;
+  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(row.v) }; } catch { return DEFAULT_SETTINGS; }
+}
+export function saveSettings(s: Settings) {
+  getDb().runSync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', 'settings', JSON.stringify(s));
+}
+
+/** Copies a picked/captured photo into the app's own folder so it survives cache clears. */
+export function persistPhoto(uri: string): string {
+  const dir = new Directory(Paths.document, 'photos');
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+  const ext = (uri.split('.').pop() || 'jpg').split('?')[0].toLowerCase();
+  const dest = new File(dir, `${Date.now()}.${ext.length <= 4 ? ext : 'jpg'}`);
+  new File(uri).copy(dest);
+  return dest.uri;
+}
+
+export function addEntry(e: Omit<LogEntry, 'id' | 'createdAt'>): number {
+  const r = getDb().runSync(
+    `INSERT INTO entries (kind, createdAt, date, lat, lon, fips, countyName, unitId, deerKind, unbranched, spread13, onMldp, photoUri, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    e.kind, Date.now(), e.date, e.lat, e.lon, e.fips, e.countyName, e.unitId, e.deerKind, e.unbranched, e.spread13, e.onMldp, e.photoUri, e.notes,
+  );
+  return r.lastInsertRowId;
+}
+
+export function deleteEntry(id: number) {
+  const row = getDb().getFirstSync<{ photoUri: string | null }>('SELECT photoUri FROM entries WHERE id = ?', id);
+  if (row?.photoUri) { try { const f = new File(row.photoUri); if (f.exists) f.delete(); } catch {} }
+  getDb().runSync('DELETE FROM entries WHERE id = ?', id);
+}
+
+export function listEntries(): LogEntry[] {
+  return getDb().getAllSync<LogEntry>('SELECT * FROM entries ORDER BY createdAt DESC');
+}
+
+/** Bag counts for the license year, from logged harvests. MLDP-tagged deer don't count toward the statewide limit. */
+export function bagStatus(licenseYear: { start: string; end: string }, fips?: string, unitId?: string): BagStatus {
+  const rows = getDb().getAllSync<LogEntry>(
+    `SELECT * FROM entries WHERE kind = 'harvest' AND date >= ? AND date <= ?`, licenseYear.start, licenseYear.end,
+  );
+  const sw = rows.filter((r) => !r.onMldp);
+  const here = rows.filter((r) => r.fips === fips && (r.unitId ?? undefined) === unitId);
+  return {
+    totalStatewide: sw.length,
+    bucksStatewide: sw.filter((r) => r.deerKind === 'buck').length,
+    totalInUnit: here.length,
+    bucksInUnit: here.filter((r) => r.deerKind === 'buck').length,
+    antlerlessInUnit: here.filter((r) => r.deerKind === 'antlerless').length,
+    branchedBucksInUnit: here.filter((r) => r.deerKind === 'buck' && r.unbranched !== 'yes').length,
+  };
+}
