@@ -9,14 +9,14 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0E120F",
     "ios": {
-      "bundleIdentifier": "com.fieldcheck.app",
+      "bundleIdentifier": "com.srccollectiveapp.app",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.fieldcheck.app",
+      "package": "com.srccollectiveapp.app",
       "adaptiveIcon": {
         "backgroundColor": "#0E120F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -64,9 +64,9 @@
       ]
     ],
     "extra": {
-      "rulePackUrl": "",
-      "analyzerUrl": "",
-      "analyzerKey": ""
+      "rulePackUrl": "https://github.com/chris-srccollective/fieldcheck2/blob/main/rulepacks/tx-whitetail.json",
+      "analyzerUrl": "https://fieldcheck-analyzer.field-check.workers.dev/",
+      "analyzerKey": "bellepoint47993654"
     }
   }
 }
