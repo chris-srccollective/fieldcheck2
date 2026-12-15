@@ -47,26 +47,33 @@ export interface TrailcamLabel {
 
 // ---------------- JSON schema given to the model (tool input) ----------------
 
+// Structured-output schema (Claude API output_config.format). Rules for that feature: every
+// object sets additionalProperties: false, and numeric/length limits are not allowed, so
+// ranges are stated in descriptions and enforced by validateResult below.
 export const RESULT_JSON_SCHEMA = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     imageQuality: { type: 'string', enum: ['good', 'fair', 'poor'], description: 'poor = too dark, blurry, distant or blocked to judge antlers' },
     empty: { type: 'boolean', description: 'true if no animal, person or vehicle is visible' },
     animals: {
-      type: 'array', maxItems: 8,
+      type: 'array',
+      description: 'Up to 8 entries, one per species seen.',
       items: {
         type: 'object',
+        additionalProperties: false,
         properties: {
           species: { type: 'string', enum: [...SPECIES] },
-          count: { type: 'integer', minimum: 1, maximum: 50 },
+          count: { type: 'integer', description: 'How many of this species are visible, 1 to 50.' },
           deer: {
             type: 'object',
-            description: 'Only for the single most visible deer of this species. Omit for non-deer.',
+            additionalProperties: false,
+            description: 'Only for deer species: the single most visible deer of this species. Omit for non-deer.',
             properties: {
               deerClass: { type: 'string', enum: [...DEER_CLASSES] },
               antlers: { type: 'string', enum: [...ANTLER_STATES] },
-              pointsLeft: { type: ['integer', 'null'], minimum: 0, maximum: 20 },
-              pointsRight: { type: ['integer', 'null'], minimum: 0, maximum: 20 },
+              pointsLeft: { type: ['integer', 'null'], description: 'Points on the left antler, 0 to 20, or null if not countable.' },
+              pointsRight: { type: ['integer', 'null'], description: 'Points on the right antler, 0 to 20, or null if not countable.' },
               unbranchedAntler: { type: 'string', enum: ['yes', 'no', 'unsure'] },
               spreadVsEars: { type: 'string', enum: [...SPREAD_VS_EARS] },
               headOn: { type: 'boolean' },
@@ -78,13 +85,13 @@ export const RESULT_JSON_SCHEMA = {
         required: ['species', 'count'],
       },
     },
-    notes: { type: 'string', maxLength: 300 },
+    notes: { type: 'string', description: 'One short sentence, under 300 characters.' },
   },
   required: ['imageQuality', 'empty', 'animals', 'notes'],
 } as const;
 
 export const ANALYSIS_PROMPT = `You are checking a trail-camera or field photo for hunters in Texas.
-Report what is visible using the report tool. Be conservative: when you cannot see something clearly, choose "unsure", "unclear", "unknown" or null rather than guessing.
+Reply with the report as JSON in the required format. Be conservative: when you cannot see something clearly, choose "unsure", "unclear", "unknown" or null rather than guessing.
 
 Deer rules:
 - A point is a projection at least 1 inch long from a main beam or tine. The main beam tip counts as a point. Brow tines count.
@@ -96,8 +103,11 @@ Night infrared photos are often grainy: lower imageQuality accordingly.`;
 
 // ---------------- validation ----------------
 
-const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
-  typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
+const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => {
+  if (typeof v !== 'string') return fallback;
+  const hit = allowed.find((a) => a.toLowerCase() === v.trim().toLowerCase());
+  return hit ?? fallback;
+};
 const pts = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 20 ? v : null);
 
 /** Turns untrusted model output into a TrailcamResult, or null if it is unusable. */

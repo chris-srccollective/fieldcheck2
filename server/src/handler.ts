@@ -1,6 +1,6 @@
 // FieldCheck photo analysis server (runs on Cloudflare Workers).
-// The app sends one downscaled JPEG; the server asks Claude's vision model to fill in a
-// fixed report form, checks the answer, and returns it. Photos are not stored here.
+// The app sends one downscaled JPEG; the server asks Claude's vision model for a JSON report
+// in a fixed format (structured outputs), checks the answer, and returns it. Photos are not stored here.
 import { ANALYSIS_PROMPT, RESULT_JSON_SCHEMA, validateResult } from '../../src/engine/trailcam.ts';
 
 export interface Env {
@@ -32,8 +32,8 @@ export async function handle(req: Request, env: Env, fetchImpl: typeof fetch = f
     model: env.MODEL || 'claude-sonnet-5-5',
     max_tokens: 1024,
     system: ANALYSIS_PROMPT,
-    tools: [{ name: 'report', description: 'Report what is in the photo.', input_schema: RESULT_JSON_SCHEMA }],
-    tool_choice: { type: 'tool', name: 'report' },
+    // Structured outputs: the reply is JSON matching the schema, on every current model.
+    output_config: { format: { type: 'json_schema', schema: RESULT_JSON_SCHEMA } },
     messages: [{
       role: 'user',
       content: [
@@ -54,12 +54,19 @@ export async function handle(req: Request, env: Env, fetchImpl: typeof fetch = f
     return json({ error: 'analysis service unreachable' }, 502);
   }
   if (!r.ok) {
+    // Pass Anthropic's own explanation through (e.g. "Your credit balance is too low"):
+    // it names the fix and holds nothing secret. Also log it for `npx wrangler tail`.
+    let reason = '';
+    try { reason = String(((await r.json()) as { error?: { message?: string } }).error?.message ?? '').slice(0, 200); } catch { /* no body */ }
+    console.log(`Anthropic API ${r.status}: ${reason}`);
     const status = r.status === 429 || r.status === 529 ? 503 : 502;
-    return json({ error: `analysis service error ${r.status}` }, status);
+    return json({ error: `analysis service error ${r.status}${reason ? `: ${reason}` : ''}` }, status);
   }
-  const out = (await r.json()) as { content?: { type: string; name?: string; input?: unknown }[]; model?: string };
-  const tool = out.content?.find((c) => c.type === 'tool_use' && c.name === 'report');
-  const result = validateResult(tool?.input);
+  const out = (await r.json()) as { content?: { type: string; text?: string }[]; model?: string };
+  const text = out.content?.find((c) => c.type === 'text')?.text ?? '';
+  let parsed: unknown = null;
+  try { parsed = JSON.parse(text); } catch { /* handled below */ }
+  const result = validateResult(parsed);
   if (!result) return json({ error: 'analysis came back unreadable' }, 502);
   return json({ result, model: out.model ?? apiReq.model });
 }

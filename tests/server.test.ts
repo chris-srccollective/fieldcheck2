@@ -11,10 +11,12 @@ const post = (body: unknown, key = 'app-key') =>
 
 const claudeReply = (input: unknown) => async (_url: string | URL | Request, init?: RequestInit) => {
   const sent = JSON.parse(String(init!.body));
-  assert.equal(sent.tool_choice.name, 'report');
+  assert.equal(sent.output_config.format.type, 'json_schema');
+  assert.equal(sent.tool_choice, undefined);
   assert.equal(sent.messages[0].content[0].source.data, img);
   assert.equal((init!.headers as Record<string, string>)['x-api-key'], 'sk-test');
-  return new Response(JSON.stringify({ model: 'claude-test', content: [{ type: 'tool_use', name: 'report', input }] }), { status: 200 });
+  const text = typeof input === 'string' ? input : JSON.stringify(input);
+  return new Response(JSON.stringify({ model: 'claude-test', content: [{ type: 'text', text }] }), { status: 200 });
 };
 
 test('health and routing', async () => {
@@ -44,4 +46,11 @@ test('unreadable model output and upstream errors', async () => {
   assert.equal((await handle(post({ image: img }), env, claudeReply('garbage') as typeof fetch)).status, 502);
   const busy = async () => new Response('{}', { status: 529 });
   assert.equal((await handle(post({ image: img }), env, busy as typeof fetch)).status, 503);
+});
+
+test("passes Anthropic's reason through", async () => {
+  const lowCredit = async () => new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }), { status: 400 });
+  const res = await handle(post({ image: img }), env, lowCredit as typeof fetch);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).error, /400: Your credit balance is too low/);
 });

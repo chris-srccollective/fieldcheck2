@@ -63,3 +63,22 @@ test('empty and non-deer photos', () => {
   const axis = summarize(validateResult({ imageQuality: 'good', empty: false, notes: '', animals: [{ species: 'axis deer', count: 1, deer: { deerClass: 'buck', antlers: 'hard', pointsLeft: 3, pointsRight: 3, unbranchedAntler: 'no', spreadVsEars: 'wider', headOn: true, earsAlert: true } }] })!);
   assert.equal(axis.headline, 'Axis deer buck');
 });
+
+test('enum values match regardless of capitalization', () => {
+  const r = validateResult({ imageQuality: 'Good', empty: false, notes: '', animals: [{ species: 'White-tailed Deer', count: 1, deer: { deerClass: 'Buck', antlers: 'Hard', pointsLeft: 4, pointsRight: 4, unbranchedAntler: 'No', spreadVsEars: 'Wider', headOn: true, earsAlert: true } }] })!;
+  assert.equal(r.imageQuality, 'good');
+  assert.equal(r.animals[0].species, 'white-tailed deer');
+  assert.equal(r.animals[0].deer!.spreadVsEars, 'wider');
+});
+
+test('schema follows structured-output rules', async () => {
+  const { RESULT_JSON_SCHEMA } = await import('../src/engine/trailcam.ts');
+  const walk = (o: any): void => {
+    if (o && typeof o === 'object') {
+      if (o.type === 'object') assert.equal(o.additionalProperties, false);
+      for (const k of ['minimum', 'maximum', 'minLength', 'maxLength', 'maxItems']) assert.equal(k in o, false, k);
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(RESULT_JSON_SCHEMA);
+});
