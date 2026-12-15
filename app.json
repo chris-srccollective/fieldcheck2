@@ -66,7 +66,15 @@
     "extra": {
       "rulePackUrl": "",
       "analyzerUrl": "",
-      "analyzerKey": ""
+      "analyzerKey": "",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "290558e9-9aad-4176-a4e0-a78b4b861366"
+      }
     }
   }
 }
