@@ -9,8 +9,8 @@
   "end": "2027-08-31"
  },
  "builtAt": "2026-12-14",
- "reviewStatus": "draft",
- "reviewNote": "Generated automatically from TPWD county pages on 2026-12-14. Review rulepacks/REPORT.md, then approve.",
+ "reviewStatus": "reviewed",
+ "reviewNote": "Built from TPWD county pages on 2026-12-14; reviewed by Chris on 2026-12-15.",
  "agency": "Texas Parks and Wildlife Department (TPWD)",
  "officialHome": "https://tpwd.texas.gov/regulations/outdoor-annual/hunting/deer",
  "countyPageBase": "https://tpwd.texas.gov/regulations/outdoor-annual/regs/counties/",
@@ -13386,5 +13386,7 @@
  "noWhitetailSeason": [
   "48141",
   "48229"
- ]
+ ],
+ "reviewedBy": "Chris",
+ "reviewedAt": "2026-12-15"
 }
