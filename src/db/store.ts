@@ -2,6 +2,7 @@
 import * as SQLite from 'expo-sqlite';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { BagStatus, TriState, Weapon } from '../engine/types';
+import type { TrailcamLabel, TrailcamResult } from '../engine/trailcam';
 
 export type EntryKind = 'sighting' | 'sign' | 'harvest';
 
@@ -21,6 +22,24 @@ export interface LogEntry {
   onMldp: number;
   photoUri: string | null;
   notes: string;
+  /** "Measure your buck": tape-measured inside spread and point counts, for training the photo check. */
+  measuredSpreadIn?: number | null;
+  pointsLeft?: number | null;
+  pointsRight?: number | null;
+  sidePhotoUri?: string | null;
+  /** The hunter agreed to share this buck's photos and measurements to improve FieldCheck. */
+  trainingConsent?: number;
+}
+
+export interface TrailcamPhoto {
+  id: number;
+  createdAt: number;
+  photoUri: string;
+  status: 'pending' | 'done' | 'error';
+  result: TrailcamResult | null;
+  label: TrailcamLabel | null;
+  error: string | null;
+  model: string | null;
 }
 
 export interface Settings {
@@ -52,10 +71,23 @@ function getDb() {
       synced INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS trailcam (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      createdAt INTEGER NOT NULL,
+      photoUri TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      result TEXT, label TEXT, error TEXT, model TEXT,
+      synced INTEGER NOT NULL DEFAULT 0
+    );
     -- v0.1 used short area ids for Travis County; the generated packs use TPWD's area names.
     UPDATE entries SET unitId = 'east-of-ih-35' WHERE fips = '48453' AND unitId = 'east-ih35';
     UPDATE entries SET unitId = 'west-of-ih-35' WHERE fips = '48453' AND unitId = 'west-ih35';
   `);
+  // Columns added in v0.3 (harvest measurements). ALTER TABLE has no IF NOT EXISTS in SQLite.
+  const cols = new Set(db.getAllSync<{ name: string }>('PRAGMA table_info(entries)').map((c) => c.name));
+  for (const [name, type] of [['measuredSpreadIn', 'REAL'], ['pointsLeft', 'INTEGER'], ['pointsRight', 'INTEGER'], ['sidePhotoUri', 'TEXT'], ['trainingConsent', 'INTEGER NOT NULL DEFAULT 0']]) {
+    if (!cols.has(name)) db.execSync(`ALTER TABLE entries ADD COLUMN ${name} ${type}`);
+  }
   return db;
 }
 
@@ -87,16 +119,18 @@ export function persistPhoto(uri: string): string {
 
 export function addEntry(e: Omit<LogEntry, 'id' | 'createdAt'>): number {
   const r = getDb().runSync(
-    `INSERT INTO entries (kind, createdAt, date, lat, lon, fips, countyName, unitId, deerKind, unbranched, spread13, onMldp, photoUri, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO entries (kind, createdAt, date, lat, lon, fips, countyName, unitId, deerKind, unbranched, spread13, onMldp, photoUri, notes,
+       measuredSpreadIn, pointsLeft, pointsRight, sidePhotoUri, trainingConsent)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     e.kind, Date.now(), e.date, e.lat, e.lon, e.fips, e.countyName, e.unitId, e.deerKind, e.unbranched, e.spread13, e.onMldp, e.photoUri, e.notes,
+    e.measuredSpreadIn ?? null, e.pointsLeft ?? null, e.pointsRight ?? null, e.sidePhotoUri ?? null, e.trainingConsent ?? 0,
   );
   return r.lastInsertRowId;
 }
 
 export function deleteEntry(id: number) {
-  const row = getDb().getFirstSync<{ photoUri: string | null }>('SELECT photoUri FROM entries WHERE id = ?', id);
-  if (row?.photoUri) { try { const f = new File(row.photoUri); if (f.exists) f.delete(); } catch {} }
+  const row = getDb().getFirstSync<{ photoUri: string | null; sidePhotoUri: string | null }>('SELECT photoUri, sidePhotoUri FROM entries WHERE id = ?', id);
+  for (const u of [row?.photoUri, row?.sidePhotoUri]) if (u) { try { const f = new File(u); if (f.exists) f.delete(); } catch {} }
   getDb().runSync('DELETE FROM entries WHERE id = ?', id);
 }
 
@@ -119,4 +153,36 @@ export function bagStatus(licenseYear: { start: string; end: string }, fips?: st
     antlerlessInUnit: here.filter((r) => r.deerKind === 'antlerless').length,
     branchedBucksInUnit: here.filter((r) => r.deerKind === 'buck' && r.unbranched !== 'yes').length,
   };
+}
+
+// ---------------- trail-cam photos ----------------
+
+type TrailcamRow = Omit<TrailcamPhoto, 'result' | 'label'> & { result: string | null; label: string | null };
+const parseRow = (r: TrailcamRow): TrailcamPhoto => {
+  const j = <T,>(t: string | null): T | null => { try { return t ? (JSON.parse(t) as T) : null; } catch { return null; } };
+  return { ...r, result: j<TrailcamResult>(r.result), label: j<TrailcamLabel>(r.label) };
+};
+
+export function addTrailcamPhoto(photoUri: string): number {
+  return getDb().runSync('INSERT INTO trailcam (createdAt, photoUri) VALUES (?, ?)', Date.now(), photoUri).lastInsertRowId;
+}
+export function listTrailcam(): TrailcamPhoto[] {
+  return getDb().getAllSync<TrailcamRow>('SELECT * FROM trailcam ORDER BY createdAt DESC, id DESC').map(parseRow);
+}
+export function setTrailcamResult(id: number, result: TrailcamResult, model: string) {
+  getDb().runSync("UPDATE trailcam SET status = 'done', result = ?, model = ?, error = NULL WHERE id = ?", JSON.stringify(result), model, id);
+}
+export function setTrailcamError(id: number, error: string) {
+  getDb().runSync("UPDATE trailcam SET status = 'error', error = ? WHERE id = ?", error, id);
+}
+export function setTrailcamPending(id: number) {
+  getDb().runSync("UPDATE trailcam SET status = 'pending', error = NULL WHERE id = ?", id);
+}
+export function setTrailcamLabel(id: number, label: TrailcamLabel | null) {
+  getDb().runSync('UPDATE trailcam SET label = ?, synced = 0 WHERE id = ?', label ? JSON.stringify(label) : null, id);
+}
+export function deleteTrailcam(id: number) {
+  const row = getDb().getFirstSync<{ photoUri: string }>('SELECT photoUri FROM trailcam WHERE id = ?', id);
+  if (row?.photoUri) { try { const f = new File(row.photoUri); if (f.exists) f.delete(); } catch {} }
+  getDb().runSync('DELETE FROM trailcam WHERE id = ?', id);
 }

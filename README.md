@@ -1,4 +1,4 @@
-# FieldCheck (BuckScope): v0.1
+# FieldCheck (BuckScope): v0.3
 
 This is an offline-first field aid for hunters, built for Android and iOS from one codebase using Expo (SDK 58) and React Native.
 It covers Phases 1–3 of the build guide for **Texas white-tailed deer, 2026–27**.
@@ -8,8 +8,9 @@ It covers Phases 1–3 of the build guide for **Texas white-tailed deer, 2026–
 | Tab | What it does |
 |---|---|
 | **Check** | Takes one GPS fix, finds the county offline, and runs the rule engine on date, weapon, youth status, MLDP and the deer. You get a green, red, amber or gray result with reasons and a link to the official TPWD county page. It warns you when you're within 1.5 km of a county line. |
+| **Trail Cam** | Sorts batches of trail-cam photos by species, buck or doe, points and whether a buck may meet antler restrictions, using Claude's vision AI through FieldCheck's server. Every result can be corrected. Setup and accuracy testing: `docs/PHOTO-CHECK.md`. |
 | **Spread** | Photo aid based on TPWD's ear-tip rule. Mark 4 points on a head-on photo to get a "likely 13"+ / too close / likely under" call, which you can send to Check. |
-| **Log** | Sightings, sign and harvests, each with a photo, GPS and notes, stored in on-device SQLite. Harvests feed the bag counts that the rule engine checks. |
+| **Log** | Sightings, sign and harvests, each with a photo, GPS and notes, stored in on-device SQLite. Harvests feed the bag counts that the rule engine checks. Bucks can be measured (spread, points, side photo) to build the photo-check test set. |
 | **Rules** | Rule version and review status, update check, coverage, statewide dates, definitions and sources. |
 
 The app never says a shot is "legal". It reports whether the rule pack shows a conflict.
@@ -22,7 +23,10 @@ src/engine/         rules.ts (deterministic evaluator), geo.ts (point-in-polygon
 src/data/           rulepack-tx-whitetail-2026-27.json, tx-counties.json (254 counties, generated)
 src/db/store.ts     SQLite log, settings, bag counts
 scripts/            build-counties.mjs (regenerates county outlines from us-atlas)
-tests/              node --test suite: engine, county lookup, TPWD parser on real pages (35 tests)
+tests/              node --test suite: engine, county lookup, TPWD parser, photo check, server (50 tests)
+server/             photo analysis server (Cloudflare Worker → Claude vision)
+scripts/trailcam/   accuracy scorer for the photo check
+docs/PHOTO-CHECK.md photo check setup, test set and ship targets
 scripts/tpwd/       TPWD page parser, pack builder, approval script
 rulepacks/          published rule pack + change report
 .github/workflows/  weekly rule check + approval
@@ -84,7 +88,7 @@ All 254 Texas counties are covered: 252 with whitetail rules, plus El Paso and H
 - County outlines are Census 1:10m. They are accurate to a few hundred meters, which is why the app shows the county-line warning. Swap in TIGER full-resolution outlines before release.
 - Split counties (east/west of IH 35, north/south of US 90) ask you to pick the area; the app doesn't yet locate those lines from GPS.
 - Not checked: restricted areas, public hunting land/WMA rules, CWD zones, MLDP permit details, license and tag possession (apart from the Archery Endorsement).
-- The spread aid is geometry only. On-device ML (Core ML / TFLite) needs a labeled photo set first.
+- The photo check runs in the cloud, so it needs signal. On-phone models come after the labeled photo set exists (see docs/PHOTO-CHECK.md).
 
 ## Next (Phase 4)
 

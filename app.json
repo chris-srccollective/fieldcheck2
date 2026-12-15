@@ -3,7 +3,7 @@
     "name": "FieldCheck",
     "slug": "fieldcheck",
     "scheme": "fieldcheck",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -52,10 +52,21 @@
           "cameraPermission": "FieldCheck uses the camera for scouting photos and the antler spread aid.",
           "photosPermission": "FieldCheck lets you attach photos from your library to scouting entries and the spread aid."
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0E120F"
+        }
       ]
     ],
     "extra": {
-      "rulePackUrl": ""
+      "rulePackUrl": "",
+      "analyzerUrl": "",
+      "analyzerKey": ""
     }
   }
 }

@@ -2,7 +2,7 @@
 // so the preview can run inside a sandboxed page whose URL expo-router can't route on.
 import { useEffect, useSyncExternalStore } from 'react';
 
-export type Tab = 'index' | 'estimate' | 'log' | 'rules';
+export type Tab = 'index' | 'estimate' | 'trailcam' | 'log' | 'rules';
 type Nav = { tab: Tab; params: Record<string, string>; n: number };
 let nav: Nav = { tab: 'index', params: {}, n: 0 };
 const ls = new Set<() => void>();

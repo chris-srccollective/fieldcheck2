@@ -1,0 +1,11 @@
+# Cloudflare Worker for FieldCheck photo analysis.
+# Deploy:  cd server && npm install && npx wrangler login && npx wrangler deploy
+# Secrets: npx wrangler secret put ANTHROPIC_API_KEY
+#          npx wrangler secret put APP_KEY
+name = "fieldcheck-analyzer"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Sonnet is more accurate at counting points; claude-haiku-5-5 is cheaper per photo.
+MODEL = "claude-sonnet-5-5"

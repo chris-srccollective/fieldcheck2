@@ -6,16 +6,18 @@ import Check from '../src/app/index';
 import Estimate from '../src/app/estimate';
 import Log from '../src/app/log';
 import Rules from '../src/app/rules';
+import Trailcam from '../src/app/trailcam';
 import { C } from '../src/ui/theme';
 import { setTab, useNav, type Tab } from './router-shim';
 
 const TABS: { id: Tab; label: string; title: string; glyph: string }[] = [
   { id: 'index', label: 'Check', title: 'Field Check', glyph: '◎' },
   { id: 'estimate', label: 'Spread', title: 'Spread Aid', glyph: '⟷' },
+  { id: 'trailcam', label: 'Trail Cam', title: 'Trail Cam', glyph: '▣' },
   { id: 'log', label: 'Log', title: 'Scouting & Harvest Log', glyph: '✎' },
   { id: 'rules', label: 'Rules', title: 'Rules & Sources', glyph: '§' },
 ];
-const SCREENS: Record<Tab, React.ComponentType> = { index: Check, estimate: Estimate, log: Log, rules: Rules };
+const SCREENS: Record<Tab, React.ComponentType> = { index: Check, estimate: Estimate, trailcam: Trailcam, log: Log, rules: Rules };
 
 export default function App() {
   // (the browser preview always uses the built-in rules)

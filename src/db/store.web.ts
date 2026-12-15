@@ -1,6 +1,7 @@
 // Browser stand-in for store.ts (used only by the web preview): same API, kept in memory
 // with a best-effort copy in localStorage. The phone app uses SQLite.
 import type { BagStatus, TriState, Weapon } from '../engine/types';
+import type { TrailcamLabel, TrailcamResult } from '../engine/trailcam';
 
 export type EntryKind = 'sighting' | 'sign' | 'harvest';
 export interface LogEntry {
@@ -8,6 +9,11 @@ export interface LogEntry {
   lat: number | null; lon: number | null; fips: string | null; countyName: string | null; unitId: string | null;
   deerKind: 'buck' | 'antlerless' | null; unbranched: TriState | null; spread13: TriState | null;
   onMldp: number; photoUri: string | null; notes: string;
+  measuredSpreadIn?: number | null; pointsLeft?: number | null; pointsRight?: number | null; sidePhotoUri?: string | null; trainingConsent?: number;
+}
+export interface TrailcamPhoto {
+  id: number; createdAt: number; photoUri: string; status: 'pending' | 'done' | 'error';
+  result: TrailcamResult | null; label: TrailcamLabel | null; error: string | null; model: string | null;
 }
 export interface Settings { weapon: Weapon; isYouth: boolean; hasArcheryEndorsement: boolean; onMldpProperty: boolean }
 
@@ -54,3 +60,19 @@ export function bagStatus(licenseYear: { start: string; end: string }, fips?: st
     branchedBucksInUnit: here.filter((r) => r.deerKind === 'buck' && r.unbranched !== 'yes').length,
   };
 }
+
+// Trail-cam photos: memory only in the preview (blob: photo URLs die with the tab).
+let tc: TrailcamPhoto[] = [];
+let tcId = 1;
+const upd = (id: number, p: Partial<TrailcamPhoto>) => { tc = tc.map((t) => (t.id === id ? { ...t, ...p } : t)); };
+export function addTrailcamPhoto(photoUri: string): number {
+  const id = tcId++;
+  tc = [{ id, createdAt: Date.now(), photoUri, status: 'pending', result: null, label: null, error: null, model: null }, ...tc];
+  return id;
+}
+export function listTrailcam(): TrailcamPhoto[] { return [...tc]; }
+export function setTrailcamResult(id: number, result: TrailcamResult, model: string) { upd(id, { status: 'done', result, model, error: null }); }
+export function setTrailcamError(id: number, error: string) { upd(id, { status: 'error', error }); }
+export function setTrailcamPending(id: number) { upd(id, { status: 'pending', error: null }); }
+export function setTrailcamLabel(id: number, label: TrailcamLabel | null) { upd(id, { label }); }
+export function deleteTrailcam(id: number) { tc = tc.filter((t) => t.id !== id); }

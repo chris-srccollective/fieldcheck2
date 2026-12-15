@@ -28,6 +28,7 @@ export default function Layout() {
       >
         <Tabs.Screen name="index" options={{ title: 'Field Check', tabBarLabel: 'Check', tabBarIcon: icon('◎') }} />
         <Tabs.Screen name="estimate" options={{ title: 'Spread Aid', tabBarLabel: 'Spread', tabBarIcon: icon('⟷') }} />
+        <Tabs.Screen name="trailcam" options={{ title: 'Trail Cam', tabBarLabel: 'Trail Cam', tabBarIcon: icon('▣') }} />
         <Tabs.Screen name="log" options={{ title: 'Scouting & Harvest Log', tabBarLabel: 'Log', tabBarIcon: icon('✎') }} />
         <Tabs.Screen name="rules" options={{ title: 'Rules & Sources', tabBarLabel: 'Rules', tabBarIcon: icon('§') }} />
       </Tabs>

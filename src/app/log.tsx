@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Chips, Dim, H, Label } from '../ui/components';
+import { Button, Card, Chips, Dim, H, Label, ToggleRow } from '../ui/components';
 import { C } from '../ui/theme';
 import { todayISO } from '../lib/pack';
 import { usePack } from '../lib/packStore';
@@ -29,6 +29,12 @@ export default function LogScreen() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  // "Measure your buck"
+  const [spreadIn, setSpreadIn] = useState('');
+  const [ptsL, setPtsL] = useState('');
+  const [ptsR, setPtsR] = useState('');
+  const [sidePhoto, setSidePhoto] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
   const tell = (title: string, body: string) => (Platform.OS === 'web' ? setMsg(body) : Alert.alert(title, body));
 
   const refresh = useCallback(() => setEntries(listEntries()), []);
@@ -42,12 +48,21 @@ export default function LogScreen() {
     }
   }, [params.harvest, params.unbranched, params.spread13]);
 
-  async function addPhoto(camera: boolean) {
+  async function addPhoto(camera: boolean, which: 'main' | 'side' = 'main') {
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return;
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (!r.canceled && r.assets?.[0]) setPhoto(r.assets[0].uri);
+    if (!r.canceled && r.assets?.[0]) (which === 'main' ? setPhoto : setSidePhoto)(r.assets[0].uri);
   }
+
+  // A tape-measured spread settles the 13-inch question.
+  const spreadNum = /^\d{1,2}(\.\d{1,2})?$/.test(spreadIn.trim()) ? Number(spreadIn.trim()) : null;
+  const ptsNum = (t: string) => (/^\d{1,2}$/.test(t.trim()) ? Number(t.trim()) : null);
+  useEffect(() => { if (spreadNum !== null && spreadNum > 0) setSpread13(spreadNum >= 13 ? 'yes' : 'no'); }, [spreadNum]);
+  useEffect(() => {
+    const l = ptsNum(ptsL), r = ptsNum(ptsR);
+    if (l !== null && r !== null) setUnbranched(l <= 1 || r <= 1 ? 'yes' : 'no');
+  }, [ptsL, ptsR]);
 
   const unit = s.fips ? findUnit(PACK, s.fips, s.unitId) : undefined;
   const needsUnit = !!(s.fips && PACK.counties[s.fips] && !unit);
@@ -55,8 +70,10 @@ export default function LogScreen() {
   function save() {
     if (kind === 'harvest' && !s.fips) { tell('Location needed', 'Set your county first so the harvest counts toward the right bag limit.'); return; }
     if (kind === 'harvest' && needsUnit) { tell('Pick the area', 'This county has different rules by area. Pick it on the Check screen first.'); return; }
-    let photoUri: string | null = null;
-    try { photoUri = photo ? persistPhoto(photo) : null; } catch { photoUri = photo; }
+    if (spreadIn.trim() && (spreadNum === null || spreadNum < 3 || spreadNum > 35)) { tell('Check the spread', 'Enter the inside spread in inches, like 14.5.'); return; }
+    const keep = (u: string | null) => { if (!u) return null; try { return persistPhoto(u); } catch { return u; } };
+    const photoUri = keep(photo);
+    const isBuck = kind === 'harvest' && deerKind === 'buck';
     addEntry({
       kind, date: todayISO(), lat: s.lat ?? null, lon: s.lon ?? null,
       fips: s.fips ?? null, countyName: s.countyName ?? null, unitId: unit?.id ?? null,
@@ -65,8 +82,14 @@ export default function LogScreen() {
       spread13: kind === 'harvest' && deerKind === 'buck' ? spread13 : null,
       onMldp: kind === 'harvest' && loadSettings().onMldpProperty ? 1 : 0,
       photoUri, notes: notes.trim(),
+      measuredSpreadIn: isBuck ? spreadNum : null,
+      pointsLeft: isBuck ? ptsNum(ptsL) : null,
+      pointsRight: isBuck ? ptsNum(ptsR) : null,
+      sidePhotoUri: isBuck ? keep(sidePhoto) : null,
+      trainingConsent: isBuck && consent ? 1 : 0,
     });
     setPhoto(null); setNotes(''); setKind('sighting'); setMsg(null);
+    setSpreadIn(''); setPtsL(''); setPtsR(''); setSidePhoto(null); setConsent(false);
     refresh();
   }
 
@@ -110,6 +133,30 @@ export default function LogScreen() {
                 <Chips options={TRI} value={unbranched} onChange={setUnbranched} />
                 <Label>Inside spread 13" or more?</Label>
                 <Chips options={TRI} value={spread13} onChange={setSpread13} />
+                <View style={{ marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: C.cardHi }}>
+                  <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }}>Measure your buck</Text>
+                  <Dim>Optional. A tape measurement and two photos of the rack are the best way to make FieldCheck's photo checks more accurate.</Dim>
+                  <Label>Inside spread (inches)</Label>
+                  <TextInput value={spreadIn} onChangeText={setSpreadIn} keyboardType="decimal-pad" placeholder="e.g. 14.5" placeholderTextColor={C.dim}
+                    style={{ color: C.text, backgroundColor: C.card, borderRadius: 10, minHeight: 44, paddingHorizontal: 12, fontSize: 16 }} />
+                  <Dim>Widest distance between the main beams, measured on the inside.</Dim>
+                  <Label>Points (left / right)</Label>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    {[[ptsL, setPtsL, 'Left'], [ptsR, setPtsR, 'Right']].map(([v, set, ph]) => (
+                      <TextInput key={ph as string} value={v as string} onChangeText={set as (t: string) => void} keyboardType="number-pad" placeholder={ph as string} placeholderTextColor={C.dim}
+                        style={{ color: C.text, backgroundColor: C.card, borderRadius: 10, minHeight: 44, paddingHorizontal: 12, fontSize: 16, flex: 1, minWidth: 0, width: 0 }} />
+                    ))}
+                  </View>
+                  <Dim>Count points 1 inch or longer, including the beam tip.</Dim>
+                  <Label>Photos of the rack</Label>
+                  <Dim>Use the main Photo below for a head-on shot with the ears up. Add a side view here.</Dim>
+                  {sidePhoto ? <Image source={{ uri: sidePhoto }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10, marginTop: 8 }} /> : null}
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flex: 1 }}><Button title="Side photo" kind="ghost" onPress={() => addPhoto(true, 'side')} /></View>
+                    <View style={{ flex: 1 }}><Button title="From library" kind="ghost" onPress={() => addPhoto(false, 'side')} /></View>
+                  </View>
+                  <ToggleRow label="Share this buck to improve FieldCheck" hint="Rack photos and measurements only, never your location. Kept on your phone until sharing goes live in an update. You can say no and still log the harvest." value={consent} onChange={setConsent} />
+                </View>
               </>
             ) : null}
           </>
@@ -143,6 +190,13 @@ export default function LogScreen() {
           </View>
           <Dim>{e.countyName ? `${e.countyName} County` : 'No county'}{e.lat != null ? ` · ${e.lat.toFixed(4)}, ${e.lon!.toFixed(4)}` : ''}</Dim>
           {e.photoUri ? <Image source={{ uri: e.photoUri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10, marginTop: 8 }} /> : null}
+          {e.measuredSpreadIn || e.pointsLeft != null ? (
+            <Text style={{ color: C.text, marginTop: 6, fontSize: 15 }}>
+              {e.measuredSpreadIn ? `Spread ${e.measuredSpreadIn}"` : ''}{e.measuredSpreadIn && e.pointsLeft != null ? ' · ' : ''}
+              {e.pointsLeft != null && e.pointsRight != null ? `${e.pointsLeft + e.pointsRight} points (${e.pointsLeft}+${e.pointsRight})` : ''}
+              {e.trainingConsent ? ' · shared to improve FieldCheck' : ''}
+            </Text>
+          ) : null}
           {e.notes ? <Text style={{ color: C.text, marginTop: 6, fontSize: 15 }}>{e.notes}</Text> : null}
           <Button title="Delete" kind="danger" onPress={() => remove(e)} />
         </Card>
