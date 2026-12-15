@@ -26,3 +26,10 @@ export function estimateSpread(earL: Pt, earR: Pt, antL: Pt, antR: Pt): SpreadEs
     return { ratio, call: 'likely_under_13', text: `Inside spread looks about ${pct}% of ear-tip width — likely under 13".` };
   return { ratio, call: 'too_close', text: `Inside spread looks about ${pct}% of ear-tip width — too close to call.` };
 }
+
+/** Index of the dot within maxDist (display pixels) of p, or -1. */
+export function nearestDot(dots: (Pt | null)[], p: Pt, maxDist: number): number {
+  let best = -1, bestD = maxDist;
+  dots.forEach((d, i) => { if (d) { const dd = dist(d, p); if (dd <= bestD) { best = i; bestD = dd; } } });
+  return best;
+}

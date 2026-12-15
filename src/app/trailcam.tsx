@@ -2,14 +2,15 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
-import { Button, Card, Chips, Dim, H, Label } from '../ui/components';
+import { Button, Card, HeroCard, Chips, Dim, H, Label } from '../ui/components';
 import { C } from '../ui/theme';
 import { summarize, type DeerClass, type TrailcamLabel } from '../engine/trailcam';
 import type { TriState } from '../engine/types';
-import { analyzerConfigured, IS_SAMPLE, testConnection } from '../lib/trailcamClient';
-import { isAnalyzing, pumpQueue, subscribeQueue } from '../lib/trailcamQueue';
+import { analyzerConfigured, fetchUsage, IS_SAMPLE, testConnection, type UsageInfo } from '../lib/trailcamClient';
+import { clearLimit, isAnalyzing, pumpQueue, queueLimit, subscribeQueue } from '../lib/trailcamQueue';
+import { exifTime, groupBursts } from '../engine/bursts';
 import {
-  addTrailcamPhoto, deleteTrailcam, listTrailcam, persistPhoto, setTrailcamLabel, setTrailcamPending, type TrailcamPhoto,
+  addTrailcamPhoto, deleteTrailcam, listTrailcam, persistPhoto, setBurst, setTrailcamLabel, setTrailcamPending, type TrailcamPhoto,
 } from '../db/store';
 
 type Filter = 'all' | 'bucks' | 'may' | 'unjudged' | 'other';
@@ -28,22 +29,40 @@ export default function TrailcamScreen() {
   const [editing, setEditing] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [conn, setConn] = useState<string | null>(null);
+  const [usage, setUsage] = useState<UsageInfo | null>(null);
+  const [limit, setLimit] = useState<string | null>(queueLimit());
 
-  const refresh = useCallback(() => setPhotos(listTrailcam()), []);
+  const refresh = useCallback(() => { setPhotos(listTrailcam()); setLimit(queueLimit()); }, []);
+  const loadUsage = useCallback(async () => {
+    const u = await fetchUsage();
+    setUsage(u);
+    // A new month or an upgrade frees up checks: resume anything left waiting.
+    if (u && u.used < u.limit && queueLimit()) { clearLimit(); pumpQueue(); }
+  }, []);
   // Re-read whenever the background queue finishes a photo, and restart any waiting work.
-  useEffect(() => subscribeQueue(refresh), [refresh]);
-  useFocusEffect(useCallback(() => { refresh(); pumpQueue(); }, [refresh]));
+  useEffect(() => subscribeQueue(() => { refresh(); }), [refresh]);
+  useFocusEffect(useCallback(() => { refresh(); pumpQueue(); loadUsage(); }, [refresh, loadUsage]));
+  // Refresh the allowance line after each finished photo (cheap: one small request).
+  const doneCount = photos.filter((p) => p.status === 'done').length;
+  useEffect(() => { if (doneCount) loadUsage(); }, [doneCount, loadUsage]);
 
   async function addPhotos() {
     setMsg(null);
     if (!analyzerConfigured()) { setMsg('Photo analysis is not set up in this build yet.'); return; }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 60, quality: 1 });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 60, quality: 1, exif: true });
     if (r.canceled) return;
+    const added: { id: number; takenAt: number | null }[] = [];
     for (const a of r.assets) {
       let uri = a.uri;
       try { uri = persistPhoto(a.uri); } catch { /* keep the picker's copy */ }
-      addTrailcamPhoto(uri);
+      const takenAt = exifTime(a.exif);
+      added.push({ id: addTrailcamPhoto(uri, takenAt), takenAt });
     }
+    // Shots seconds apart are one burst: analyze the first, reuse its answer for the rest.
+    const groups = groupBursts(added);
+    for (const g of groups) if (g.length > 1) setBurst(g[0], g.slice(1));
+    const saved = added.length - groups.length;
+    if (saved > 0) setMsg(`${saved} burst shot${saved > 1 ? 's' : ''} grouped: ${groups.length} photo check${groups.length > 1 ? 's' : ''} instead of ${added.length}.`);
     refresh();
     pumpQueue();
   }
@@ -53,7 +72,13 @@ export default function TrailcamScreen() {
     setConn(await testConnection());
   }
 
-  const rows = useMemo(() => photos.map((p) => ({ p, s: p.result ? summarize(p.result, p.label ?? undefined) : null })), [photos]);
+  // Burst shots show once, on the shot that was analyzed.
+  const burstSize = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const p of photos) if (p.burstOf) m.set(p.burstOf, (m.get(p.burstOf) ?? 0) + 1);
+    return m;
+  }, [photos]);
+  const rows = useMemo(() => photos.filter((p) => !p.burstOf).map((p) => ({ p, s: p.result ? summarize(p.result, p.label ?? undefined) : null })), [photos]);
   const shown = rows.filter(({ p, s }) => {
     if (filter === 'all') return true;
     if (!s) return filter === 'unjudged' && p.status === 'error';
@@ -62,7 +87,7 @@ export default function TrailcamScreen() {
     if (filter === 'unjudged') return s.isBuck && s.spreadCall === 'cant_judge';
     return !s.isBuck;
   });
-  const pending = photos.filter((p) => p.status === 'pending').length;
+  const pending = photos.filter((p) => p.status === 'pending' && !p.burstOf).length;
   const counts = useMemo(() => {
     const done = rows.filter((r) => r.s);
     return {
@@ -84,20 +109,31 @@ export default function TrailcamScreen() {
           <Text style={{ color: C.warn, fontSize: 15, fontWeight: '700' }}>Preview: results here are built-in SAMPLES and do not describe your photos. The phone app sends photos to the analysis server.</Text>
         </Card>
       ) : null}
-      <Card>
+      <HeroCard>
         <H>Trail cam sorter</H>
-        <Dim>Pick photos from your trail cams. FieldCheck finds the deer, tells bucks from does, counts points and flags bucks that may meet antler restrictions.</Dim>
+        <Dim>Pick photos from your trail cams. Brushline finds the deer, tells bucks from does, counts points and flags bucks that may meet antler restrictions.</Dim>
         <Button title="Add trail cam photos" onPress={addPhotos} />
         {msg ? <Text style={{ color: C.warn, marginTop: 8 }}>{msg}</Text> : null}
         {photos.length ? (
           <Text style={{ color: C.text, fontSize: 16, marginTop: 10 }}>
-            {photos.length} photos · {counts.bucks} bucks · {counts.may} may meet AR{pending ? ` · analyzing ${pending}…` : ''}
+            {photos.length} photos · {counts.bucks} bucks · {counts.may} may meet AR{pending ? ` · ${pending} to go…` : ''}
           </Text>
+        ) : null}
+        {usage && usage.plan !== 'unmetered' ? (
+          <Text style={{ color: usage.used >= usage.limit ? C.warn : C.dim, fontSize: 15, marginTop: 6 }}>
+            Photo checks this month: {usage.used} of {usage.limit}{usage.plan === 'pro' ? ' (Pro)' : usage.plan === 'free' ? ' (Free)' : ''}{IS_SAMPLE ? ' · sample' : ''}
+          </Text>
+        ) : null}
+        {limit ? (
+          <View style={{ marginTop: 8, padding: 10, borderRadius: 10, backgroundColor: C.warnBg }}>
+            <Text style={{ color: C.warn, fontSize: 15, fontWeight: '700' }}>{limit}</Text>
+            <Dim>Photos still waiting stay in the list and are checked when your allowance resets next month. Brushline Pro is coming soon.</Dim>
+          </View>
         ) : null}
         <Button title="Test connection" kind="ghost" onPress={runTest} />
         {conn ? <Text style={{ color: conn.startsWith('Connected') ? C.ok : C.warn, marginTop: 6, fontSize: 15 }}>{conn}</Text> : null}
-        <Dim style={{ marginTop: 8 }}>Photos are shrunk on your phone, then sent to FieldCheck's server and analyzed by Anthropic's Claude AI. FieldCheck does not keep them on the server. Photo checks are a guide only; confirm every buck in the field.</Dim>
-      </Card>
+        <Dim style={{ marginTop: 8 }}>Photos are shrunk on your phone, then sent to Brushline's server and analyzed by Anthropic's Claude AI. Brushline does not keep them on the server. Photo checks are a guide only; confirm every buck in the field.</Dim>
+      </HeroCard>
 
       {photos.length ? (
         <>
@@ -117,6 +153,7 @@ export default function TrailcamScreen() {
                 <>
                   <Text style={{ color: s.isBuck ? C.accent : C.text, fontSize: 17, fontWeight: '800' }}>{s.headline}</Text>
                   {p.label ? <Text style={{ color: C.info, fontSize: 12, fontWeight: '700' }}>CORRECTED BY YOU</Text> : null}
+                  {burstSize.get(p.id) ? <Text style={{ color: C.dim, fontSize: 12, fontWeight: '700' }}>+{burstSize.get(p.id)} MORE SHOT{burstSize.get(p.id)! > 1 ? 'S' : ''} IN THIS BURST</Text> : null}
                   {s.lines.map((l, i) => <Text key={i} style={{ color: l.includes('NOT') ? C.block : l.includes('may meet') ? C.ok : C.dim, fontSize: 14, lineHeight: 19 }}>{l}</Text>)}
                 </>
               ) : null}

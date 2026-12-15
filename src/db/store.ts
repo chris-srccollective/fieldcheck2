@@ -27,7 +27,7 @@ export interface LogEntry {
   pointsLeft?: number | null;
   pointsRight?: number | null;
   sidePhotoUri?: string | null;
-  /** The hunter agreed to share this buck's photos and measurements to improve FieldCheck. */
+  /** The hunter agreed to share this buck's photos and measurements to improve Brushline. */
   trainingConsent?: number;
 }
 
@@ -35,11 +35,16 @@ export interface TrailcamPhoto {
   id: number;
   createdAt: number;
   photoUri: string;
-  status: 'pending' | 'done' | 'error';
+  /** grouped = another shot from the same burst is analyzed for this one. */
+  status: 'pending' | 'done' | 'error' | 'grouped';
   result: TrailcamResult | null;
   label: TrailcamLabel | null;
   error: string | null;
   model: string | null;
+  /** Capture time from the photo itself (EXIF), ms. */
+  takenAt: number | null;
+  /** id of the burst's analyzed photo, for the other shots in the burst. */
+  burstOf: number | null;
 }
 
 export interface Settings {
@@ -87,6 +92,10 @@ function getDb() {
   const cols = new Set(db.getAllSync<{ name: string }>('PRAGMA table_info(entries)').map((c) => c.name));
   for (const [name, type] of [['measuredSpreadIn', 'REAL'], ['pointsLeft', 'INTEGER'], ['pointsRight', 'INTEGER'], ['sidePhotoUri', 'TEXT'], ['trainingConsent', 'INTEGER NOT NULL DEFAULT 0']]) {
     if (!cols.has(name)) db.execSync(`ALTER TABLE entries ADD COLUMN ${name} ${type}`);
+  }
+  const tcols = new Set(db.getAllSync<{ name: string }>('PRAGMA table_info(trailcam)').map((c) => c.name));
+  for (const [name, type] of [['takenAt', 'INTEGER'], ['burstOf', 'INTEGER']]) {
+    if (!tcols.has(name)) db.execSync(`ALTER TABLE trailcam ADD COLUMN ${name} ${type}`);
   }
   return db;
 }
@@ -163,14 +172,19 @@ const parseRow = (r: TrailcamRow): TrailcamPhoto => {
   return { ...r, result: j<TrailcamResult>(r.result), label: j<TrailcamLabel>(r.label) };
 };
 
-export function addTrailcamPhoto(photoUri: string): number {
-  return getDb().runSync('INSERT INTO trailcam (createdAt, photoUri) VALUES (?, ?)', Date.now(), photoUri).lastInsertRowId;
+export function addTrailcamPhoto(photoUri: string, takenAt: number | null = null): number {
+  return getDb().runSync('INSERT INTO trailcam (createdAt, photoUri, takenAt) VALUES (?, ?, ?)', Date.now(), photoUri, takenAt).lastInsertRowId;
+}
+/** Marks the other shots of a burst so only the first is analyzed. */
+export function setBurst(repId: number, memberIds: number[]) {
+  for (const id of memberIds) getDb().runSync("UPDATE trailcam SET burstOf = ?, status = 'grouped' WHERE id = ?", repId, id);
 }
 export function listTrailcam(): TrailcamPhoto[] {
   return getDb().getAllSync<TrailcamRow>('SELECT * FROM trailcam ORDER BY createdAt DESC, id DESC').map(parseRow);
 }
 export function setTrailcamResult(id: number, result: TrailcamResult, model: string) {
   getDb().runSync("UPDATE trailcam SET status = 'done', result = ?, model = ?, error = NULL WHERE id = ?", JSON.stringify(result), model, id);
+  getDb().runSync("UPDATE trailcam SET status = 'done', result = ?, model = 'same burst', error = NULL WHERE burstOf = ?", JSON.stringify(result), id);
 }
 export function setTrailcamError(id: number, error: string) {
   getDb().runSync("UPDATE trailcam SET status = 'error', error = ? WHERE id = ?", error, id);
@@ -181,8 +195,9 @@ export function setTrailcamPending(id: number) {
 export function setTrailcamLabel(id: number, label: TrailcamLabel | null) {
   getDb().runSync('UPDATE trailcam SET label = ?, synced = 0 WHERE id = ?', label ? JSON.stringify(label) : null, id);
 }
+/** Deletes a photo; deleting a burst's analyzed photo deletes the whole burst. */
 export function deleteTrailcam(id: number) {
-  const row = getDb().getFirstSync<{ photoUri: string }>('SELECT photoUri FROM trailcam WHERE id = ?', id);
-  if (row?.photoUri) { try { const f = new File(row.photoUri); if (f.exists) f.delete(); } catch {} }
-  getDb().runSync('DELETE FROM trailcam WHERE id = ?', id);
+  const rows = getDb().getAllSync<{ id: number; photoUri: string }>('SELECT id, photoUri FROM trailcam WHERE id = ? OR burstOf = ?', id, id);
+  for (const r of rows) { try { const f = new File(r.photoUri); if (f.exists) f.delete(); } catch {} }
+  getDb().runSync('DELETE FROM trailcam WHERE id = ? OR burstOf = ?', id, id);
 }

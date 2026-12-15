@@ -135,7 +135,7 @@ export default function LogScreen() {
                 <Chips options={TRI} value={spread13} onChange={setSpread13} />
                 <View style={{ marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: C.cardHi }}>
                   <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }}>Measure your buck</Text>
-                  <Dim>Optional. A tape measurement and two photos of the rack are the best way to make FieldCheck's photo checks more accurate.</Dim>
+                  <Dim>Optional. A tape measurement and two photos of the rack are the best way to make Brushline's photo checks more accurate.</Dim>
                   <Label>Inside spread (inches)</Label>
                   <TextInput value={spreadIn} onChangeText={setSpreadIn} keyboardType="decimal-pad" placeholder="e.g. 14.5" placeholderTextColor={C.dim}
                     style={{ color: C.text, backgroundColor: C.card, borderRadius: 10, minHeight: 44, paddingHorizontal: 12, fontSize: 16 }} />
@@ -155,7 +155,7 @@ export default function LogScreen() {
                     <View style={{ flex: 1 }}><Button title="Side photo" kind="ghost" onPress={() => addPhoto(true, 'side')} /></View>
                     <View style={{ flex: 1 }}><Button title="From library" kind="ghost" onPress={() => addPhoto(false, 'side')} /></View>
                   </View>
-                  <ToggleRow label="Share this buck to improve FieldCheck" hint="Rack photos and measurements only, never your location. Kept on your phone until sharing goes live in an update. You can say no and still log the harvest." value={consent} onChange={setConsent} />
+                  <ToggleRow label="Share this buck to improve Brushline" hint="Rack photos and measurements only, never your location. Kept on your phone until sharing goes live in an update. You can say no and still log the harvest." value={consent} onChange={setConsent} />
                 </View>
               </>
             ) : null}
@@ -194,7 +194,7 @@ export default function LogScreen() {
             <Text style={{ color: C.text, marginTop: 6, fontSize: 15 }}>
               {e.measuredSpreadIn ? `Spread ${e.measuredSpreadIn}"` : ''}{e.measuredSpreadIn && e.pointsLeft != null ? ' · ' : ''}
               {e.pointsLeft != null && e.pointsRight != null ? `${e.pointsLeft + e.pointsRight} points (${e.pointsLeft}+${e.pointsRight})` : ''}
-              {e.trainingConsent ? ' · shared to improve FieldCheck' : ''}
+              {e.trainingConsent ? ' · shared to improve Brushline' : ''}
             </Text>
           ) : null}
           {e.notes ? <Text style={{ color: C.text, marginTop: 6, fontSize: 15 }}>{e.notes}</Text> : null}

@@ -7,21 +7,23 @@ import Estimate from '../src/app/estimate';
 import Log from '../src/app/log';
 import Rules from '../src/app/rules';
 import Trailcam from '../src/app/trailcam';
-import { C } from '../src/ui/theme';
+import { C, F } from '../src/ui/theme';
+import { HeaderLogo, TabIcon, useBrandFonts } from '../src/ui/brand';
 import { setTab, useNav, type Tab } from './router-shim';
 
-const TABS: { id: Tab; label: string; title: string; glyph: string }[] = [
-  { id: 'index', label: 'Check', title: 'Field Check', glyph: '◎' },
-  { id: 'estimate', label: 'Spread', title: 'Spread Aid', glyph: '⟷' },
-  { id: 'trailcam', label: 'Trail Cam', title: 'Trail Cam', glyph: '▣' },
-  { id: 'log', label: 'Log', title: 'Scouting & Harvest Log', glyph: '✎' },
-  { id: 'rules', label: 'Rules', title: 'Rules & Sources', glyph: '§' },
+const TABS: { id: Tab; label: string; title: string }[] = [
+  { id: 'index', label: 'Check', title: 'Brushline' },
+  { id: 'estimate', label: 'Spread', title: 'SPREAD AID' },
+  { id: 'trailcam', label: 'Trail Cam', title: 'TRAIL CAM' },
+  { id: 'log', label: 'Log', title: 'SCOUTING & HARVEST' },
+  { id: 'rules', label: 'Rules', title: 'RULES & SOURCES' },
 ];
 const SCREENS: Record<Tab, React.ComponentType> = { index: Check, estimate: Estimate, trailcam: Trailcam, log: Log, rules: Rules };
 
 export default function App() {
   // (the browser preview always uses the built-in rules)
   const { tab, n } = useNav();
+  useBrandFonts();
   const Screen = SCREENS[tab];
   const t = TABS.find((x) => x.id === tab)!;
   return (
@@ -33,21 +35,21 @@ export default function App() {
               Browser preview · GPS uses sample spots · data stays in this browser
             </Text>
           </View>
-          <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.line }}>
-            <Text style={{ color: C.text, fontSize: 20, fontWeight: '800' }}>{t.title}</Text>
+          <View style={{ height: 56, justifyContent: 'center', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.line }}>
+            {tab === 'index' ? <HeaderLogo /> : <Text style={{ color: C.text, fontSize: 24, fontFamily: F.display, letterSpacing: 0.6 }}>{t.title}</Text>}
           </View>
           <View style={{ flex: 1 }}>
             {/* key remounts the screen on every navigation, matching focus behaviour on the phone */}
             <Screen key={`${tab}-${n}`} />
           </View>
-          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg }}>
+          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: '#0A0D0B' }}>
             {TABS.map((x) => {
               const on = x.id === tab;
               return (
                 <Pressable key={x.id} onPress={() => setTab(x.id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
                   style={{ flex: 1, alignItems: 'center', paddingVertical: 10, minHeight: 56 }}>
-                  <Text style={{ color: on ? C.accent : C.dim, fontSize: 20 }}>{x.glyph}</Text>
-                  <Text style={{ color: on ? C.accent : C.dim, fontSize: 12, fontWeight: '700' }}>{x.label}</Text>
+                  <TabIcon name={x.id} color={on ? C.accent : C.dim} focused={on} />
+                  <Text style={{ color: on ? C.accent : C.dim, fontSize: 11, fontWeight: '800', letterSpacing: 0.3 }}>{x.label}</Text>
                 </Pressable>
               );
             })}

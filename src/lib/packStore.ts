@@ -19,7 +19,13 @@ export interface PackState {
 }
 
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
-const updateUrl = (): string => String((Constants.expoConfig?.extra as { rulePackUrl?: string } | undefined)?.rulePackUrl ?? '');
+/** Turns a GitHub page link (github.com/owner/repo/blob/branch/path) into the raw file link, so either kind works. */
+export function rawUrl(u: string): string {
+  const t = u.trim();
+  const m = t.match(/^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+)$/i);
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3].split(/[?#]/)[0]}` : t;
+}
+const updateUrl = (): string => rawUrl(String((Constants.expoConfig?.extra as { rulePackUrl?: string } | undefined)?.rulePackUrl ?? ''));
 const cacheFile = () => new File(Paths.document, 'rulepack-tx-whitetail.json');
 
 let state: PackState = { pack: BUNDLED, source: 'built-in', checking: false };

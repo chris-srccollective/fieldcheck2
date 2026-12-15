@@ -54,3 +54,82 @@ test("passes Anthropic's reason through", async () => {
   assert.equal(res.status, 502);
   assert.match((await res.json()).error, /400: Your credit balance is too low/);
 });
+
+test('close-up mode uses the detail schema and model', async () => {
+  let sent: any;
+  const fake = async (_u: string | URL | Request, init?: RequestInit) => {
+    sent = JSON.parse(String(init!.body));
+    return new Response(JSON.stringify({ model: 'big', content: [{ type: 'text', text: JSON.stringify({ found: true, imageQuality: 'good', deer: { deerClass: 'buck', antlers: 'hard', pointsLeft: 5, pointsRight: 5, pointsConfidence: 'counted', unbranchedAntler: 'no', spreadVsEars: 'unclear', headOn: true, earsAlert: true } }) }] }), { status: 200 });
+  };
+  const res = await handle(post({ image: img, mode: 'detail' }), { ...env, MODEL_DETAIL: 'claude-opus-test' }, fake as typeof fetch);
+  assert.equal(res.status, 200);
+  assert.equal(sent.model, 'claude-opus-test');
+  assert.ok(sent.output_config.format.schema.properties.found);
+  const body = await res.json();
+  assert.equal(body.detail.deer.pointsLeft, 5);
+});
+
+test('marks mode returns validated dots', async () => {
+  const fake = async () => new Response(JSON.stringify({ model: 'm', content: [{ type: 'text', text: JSON.stringify({ found: true, headOn: true, earsAlert: true, earTipLeft: { x: 0.3, y: 0.5, visible: true }, earTipRight: { x: 0.7, y: 0.5, visible: true }, antlerLeft: { x: 0.25, y: 0.2, visible: true }, antlerRight: { x: 0.75, y: 0.2, visible: true }, pointsLeft: 4, pointsRight: 4, pointsConfidence: 'counted' }) }] }));
+  const res = await handle(post({ image: img, mode: 'marks' }), env, fake as typeof fetch);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).marks.antlerRight.x, 0.75);
+});
+
+// ---------------- usage allowance ----------------
+const memKV = () => {
+  const m = new Map<string, string>();
+  return { m, get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: string) => { m.set(k, v); } };
+};
+const okReply = async () => new Response(JSON.stringify({ model: 'm', content: [{ type: 'text', text: JSON.stringify({ imageQuality: 'good', empty: true, animals: [], notes: '' }) }] }));
+const postAs = (user: string | null, body: unknown = { image: img }) =>
+  new Request('https://x/v1/analyze', { method: 'POST', headers: { 'x-fieldcheck-key': 'app-key', ...(user ? { 'x-fieldcheck-user': user } : {}) }, body: JSON.stringify(body) });
+
+test('free allowance counts overviews only and stops at the limit', async () => {
+  const kv = memKV();
+  const e = { ...env, USAGE: kv, FREE_LIMIT: '2' };
+  const user = 'phone-abc12345';
+  assert.equal((await handle(postAs(user), e, okReply as typeof fetch)).status, 200);
+  assert.equal((await handle(postAs(user, { image: img, mode: 'detail' }), e, okReply as typeof fetch)).status, 200); // close-ups are not counted
+  assert.equal((await handle(postAs(user), e, okReply as typeof fetch)).status, 200);
+  const third = await handle(postAs(user), e, okReply as typeof fetch);
+  assert.equal(third.status, 402);
+  const body = await third.json();
+  assert.equal(body.error, 'limit_reached');
+  assert.equal(body.used, 2);
+  const usage = await (await handle(new Request('https://x/v1/usage', { headers: { 'x-fieldcheck-key': 'app-key', 'x-fieldcheck-user': user } }), e)).json();
+  assert.deepEqual([usage.used, usage.limit, usage.plan], [2, 2, 'free']);
+});
+
+test('old builds without a user id share the legacy allowance', async () => {
+  const kv = memKV();
+  const e = { ...env, USAGE: kv, LEGACY_LIMIT: '1' };
+  assert.equal((await handle(postAs(null), e, okReply as typeof fetch)).status, 200);
+  assert.equal((await handle(postAs(null), e, okReply as typeof fetch)).status, 402);
+});
+
+test('Pro from RevenueCat gets the Pro limit, cached for an hour', async () => {
+  const kv = memKV();
+  let rcCalls = 0;
+  const fake = async (u: string | URL | Request) => {
+    if (String(u).startsWith('https://api.revenuecat.com/')) {
+      rcCalls++;
+      return new Response(JSON.stringify({ subscriber: { entitlements: { pro: { expires_date: '2099-01-01T00:00:00Z' } } } }));
+    }
+    return okReply();
+  };
+  const e = { ...env, USAGE: kv, FREE_LIMIT: '0', PRO_LIMIT: '5', REVENUECAT_SECRET: 'sk_test' };
+  assert.equal((await handle(postAs('subscriber-001'), e, fake as typeof fetch)).status, 200);
+  assert.equal((await handle(postAs('subscriber-001'), e, fake as typeof fetch)).status, 200);
+  assert.equal(rcCalls, 1);
+  const expired = async (u: string | URL | Request) => String(u).includes('revenuecat')
+    ? new Response(JSON.stringify({ subscriber: { entitlements: { pro: { expires_date: '2020-01-01T00:00:00Z' } } } })) : okReply();
+  assert.equal((await handle(postAs('lapsed-0001'), e, expired as typeof fetch)).status, 402);
+});
+
+test('manual grant works without RevenueCat; no KV means unmetered', async () => {
+  const kv = memKV();
+  kv.m.set('grant:tester-0001', '1');
+  assert.equal((await handle(postAs('tester-0001'), { ...env, USAGE: kv, FREE_LIMIT: '0', PRO_LIMIT: '3' }, okReply as typeof fetch)).status, 200);
+  assert.equal((await handle(postAs('someone-0001'), { ...env, FREE_LIMIT: '0' }, okReply as typeof fetch)).status, 200);
+});

@@ -27,7 +27,7 @@ const prev = JSON.parse(readFileSync(existsSync(PACK_PATH) ? PACK_PATH : BUNDLED
 async function fetchText(url, tries = 3) {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(url, { headers: { 'user-agent': 'FieldCheck rule-pack builder (weekly; contact in repo README)' } });
+      const r = await fetch(url, { headers: { 'user-agent': 'Brushline rule-pack builder (weekly; contact in repo README)' } });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return await r.text();
     } catch (e) {

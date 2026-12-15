@@ -1,36 +1,44 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { Text } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { C } from '../ui/theme';
+import { C, F } from '../ui/theme';
+import { HeaderLogo, TabIcon, useBrandFonts, type TAB_ICONS } from '../ui/brand';
 import { checkForPackUpdate, loadCachedPack } from '../lib/packStore';
 
 loadCachedPack();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const icon = (glyph: string) => ({ color }: { color?: unknown }) => <Text style={{ color: String(color ?? ''), fontSize: 20 }}>{glyph}</Text>;
+const icon = (name: keyof typeof TAB_ICONS) => ({ color, focused }: { color?: unknown; focused?: boolean }) => (
+  <TabIcon name={name} color={String(color ?? C.dim)} focused={focused} />
+);
 
 export default function Layout() {
+  const fontsReady = useBrandFonts();
   useEffect(() => { checkForPackUpdate(); }, []);
+  useEffect(() => { if (fontsReady) SplashScreen.hideAsync().catch(() => {}); }, [fontsReady]);
+  if (!fontsReady) return null;
   return (
     <>
       <StatusBar style="light" />
       <Tabs
         screenOptions={{
           headerStyle: { backgroundColor: C.bg },
+          headerShadowVisible: false,
           headerTintColor: C.text,
-          headerTitleStyle: { fontWeight: '800' },
-          tabBarStyle: { backgroundColor: C.bg, borderTopColor: C.line },
+          headerTitleStyle: { fontFamily: F.display, fontWeight: '400', fontSize: 24, letterSpacing: 0.6 },
+          tabBarStyle: { backgroundColor: '#0A0D0B', borderTopColor: C.line, height: 64, paddingTop: 6 },
           tabBarActiveTintColor: C.accent,
           tabBarInactiveTintColor: C.dim,
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+          tabBarLabelStyle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
           sceneStyle: { backgroundColor: C.bg },
         }}
       >
-        <Tabs.Screen name="index" options={{ title: 'Field Check', tabBarLabel: 'Check', tabBarIcon: icon('◎') }} />
-        <Tabs.Screen name="estimate" options={{ title: 'Spread Aid', tabBarLabel: 'Spread', tabBarIcon: icon('⟷') }} />
-        <Tabs.Screen name="trailcam" options={{ title: 'Trail Cam', tabBarLabel: 'Trail Cam', tabBarIcon: icon('▣') }} />
-        <Tabs.Screen name="log" options={{ title: 'Scouting & Harvest Log', tabBarLabel: 'Log', tabBarIcon: icon('✎') }} />
-        <Tabs.Screen name="rules" options={{ title: 'Rules & Sources', tabBarLabel: 'Rules', tabBarIcon: icon('§') }} />
+        <Tabs.Screen name="index" options={{ title: 'Brushline', headerTitle: () => <HeaderLogo />, tabBarLabel: 'Check', tabBarIcon: icon('index') }} />
+        <Tabs.Screen name="estimate" options={{ title: 'SPREAD AID', tabBarLabel: 'Spread', tabBarIcon: icon('estimate') }} />
+        <Tabs.Screen name="trailcam" options={{ title: 'TRAIL CAM', tabBarLabel: 'Trail Cam', tabBarIcon: icon('trailcam') }} />
+        <Tabs.Screen name="log" options={{ title: 'SCOUTING & HARVEST', tabBarLabel: 'Log', tabBarIcon: icon('log') }} />
+        <Tabs.Screen name="rules" options={{ title: 'RULES & SOURCES', tabBarLabel: 'Rules', tabBarIcon: icon('rules') }} />
       </Tabs>
     </>
   );

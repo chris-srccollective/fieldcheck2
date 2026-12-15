@@ -1,4 +1,4 @@
-# Cloudflare Worker for FieldCheck photo analysis.
+# Cloudflare Worker for Brushline photo analysis.
 # Deploy:  cd server && npm install && npx wrangler login && npx wrangler deploy
 # Secrets: npx wrangler secret put ANTHROPIC_API_KEY
 #          npx wrangler secret put APP_KEY
@@ -7,5 +7,21 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
 [vars]
-# Sonnet is more accurate at counting points; claude-haiku-5-5 is cheaper per photo.
-MODEL = "claude-sonnet-5-5"
+# First look at every photo: finds animals, buck or doe, and the buck's head. Haiku keeps
+# this cheap; switch to claude-sonnet-5-5 if the scorer shows bucks being missed.
+MODEL = "claude-haiku-5-5"
+# Antler close-ups and spread marks (bucks only). Try claude-opus-5-5 if point counts are weak.
+MODEL_DETAIL = "claude-sonnet-5-5"
+# Monthly photo checks per phone. One check = one photo (or one burst).
+FREE_LIMIT = "20"
+PRO_LIMIT = "300"
+# Shared by old app builds that don't send a phone id.
+LEGACY_LIMIT = "200"
+# RevenueCat entitlement that means Pro (set REVENUECAT_SECRET as a secret to turn it on).
+PRO_ENTITLEMENT = "pro"
+
+# Usage counts. Create once with:  npx wrangler kv namespace create USAGE
+# then paste the id it prints below and uncomment.
+# [[kv_namespaces]]
+# binding = "USAGE"
+# id = "PASTE-ID-HERE"

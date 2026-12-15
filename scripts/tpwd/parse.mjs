@@ -1,5 +1,5 @@
 // Parses the White-tailed Deer section of a TPWD Outdoor Annual county page into
-// FieldCheck rule units. Uses only standard DOM calls, so it runs in Node (with linkedom)
+// Brushline rule units. Uses only standard DOM calls, so it runs in Node (with linkedom)
 // and in a browser. Anything it doesn't recognise is reported as an issue rather than
 // guessed: a county with issues is left out of the published pack and goes to review.
 

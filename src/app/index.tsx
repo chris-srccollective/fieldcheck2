@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Button, LinkButton, Card, Chips, Dim, Disclaimer, H, Label, ToggleRow, VerdictCard } from '../ui/components';
+import { Button, LinkButton, Card, Chips, Dim, Disclaimer, H, HeroCard, Label, ToggleRow, VerdictCard } from '../ui/components';
+import { F } from '../ui/theme';
 import { CountyPicker } from '../ui/CountyPicker';
 import { C } from '../ui/theme';
 import { addDays, todayISO } from '../lib/pack';
@@ -53,16 +54,19 @@ export default function CheckScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-      <Pressable onPress={() => router.push('/rules')}>
-        <Dim style={{ textAlign: 'center' }}>
-          {PACK.stateName} whitetail rules {PACK.seasonYear} · updated {fmtDate(PACK.builtAt)}{source === 'downloaded' ? ' (downloaded)' : ''}{PACK.reviewStatus === 'draft' ? ' · DRAFT' : ''}
-        </Dim>
+      <Pressable onPress={() => router.push('/rules')} style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 20, paddingVertical: 6, paddingHorizontal: 14 }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PACK.reviewStatus === 'draft' ? C.warn : C.ok }} />
+        <Text style={{ color: C.dim, fontSize: 13, fontWeight: '600' }}>
+          {PACK.stateName} whitetail {PACK.seasonYear} · {fmtDate(PACK.builtAt)}{source === 'downloaded' ? ' · downloaded' : ''}{PACK.reviewStatus === 'draft' ? ' · draft' : ''}
+        </Text>
       </Pressable>
 
-      <Card>
-        <H>Where & when</H>
+      <HeroCard>
+        <H step={1}>Where & when</H>
         {s.countyName ? (
-          <Text style={{ color: C.text, fontSize: 24, fontWeight: '900' }}>{s.countyName} County</Text>
+          <Text style={{ color: C.text, fontSize: 38, fontFamily: F.display, fontWeight: '400', lineHeight: 46, letterSpacing: 0.5 }}>
+            {s.countyName.toUpperCase()} <Text style={{ color: C.accent }}>COUNTY</Text>
+          </Text>
         ) : (
           <Dim>No location yet. GPS works offline; no cell signal needed.</Dim>
         )}
@@ -94,10 +98,10 @@ export default function CheckScreen() {
           <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', flex: 1, textAlign: 'center' }}>{fmtDate(date)}{date === todayISO() ? ' (today)' : ''}</Text>
           <Chips options={[{ value: 'next', label: '›' }]} value={undefined} onChange={() => setDate((d) => addDays(d, 1))} />
         </View>
-      </Card>
+      </HeroCard>
 
       <Card>
-        <H>You</H>
+        <H step={2}>You</H>
         <Label>Weapon</Label>
         <Chips options={WEAPONS} value={settings.weapon} onChange={(weapon) => set({ weapon })} />
         <View style={{ marginTop: 8 }}>
@@ -108,7 +112,7 @@ export default function CheckScreen() {
       </Card>
 
       <Card>
-        <H>The deer</H>
+        <H step={3}>The deer</H>
         <Chips options={[{ value: 'buck', label: 'Buck' }, { value: 'antlerless', label: 'Antlerless' }]} value={deer.kind} onChange={(kind) => setDeer((d) => ({ ...d, kind }))} />
         {deer.kind === 'buck' ? (
           <>

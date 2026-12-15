@@ -1,14 +1,17 @@
-// FieldCheck photo analysis server (runs on Cloudflare Workers).
+// Brushline photo analysis server (runs on Cloudflare Workers).
 // The app sends one downscaled JPEG; the server asks Claude's vision model for a JSON report
 // in a fixed format (structured outputs), checks the answer, and returns it. Photos are not stored here.
-import { ANALYSIS_PROMPT, RESULT_JSON_SCHEMA, validateResult } from '../../src/engine/trailcam.ts';
+import { countCheck, getUsage, userOf, type UsageEnv } from './usage.ts';
+import { ANALYSIS_PROMPT, DETAIL_JSON_SCHEMA, DETAIL_PROMPT, MARKS_JSON_SCHEMA, MARKS_PROMPT, RESULT_JSON_SCHEMA, validateDetail, validateMarks, validateResult } from '../../src/engine/trailcam.ts';
 
-export interface Env {
+export interface Env extends UsageEnv {
   ANTHROPIC_API_KEY: string;
   /** Shared key the app sends in x-fieldcheck-key. Keeps casual abuse out; not a strong secret. */
   APP_KEY: string;
-  /** Claude model id. Default favours accuracy; a cheaper model can be set in wrangler.toml. */
+  /** Claude model id for the whole-photo look. */
   MODEL?: string;
+  /** Model for the antler close-up; defaults to MODEL. A stronger model here helps point counts most. */
+  MODEL_DETAIL?: string;
 }
 
 const MAX_IMAGE_BYTES = 4_500_000; // Claude's per-image limit is about 5 MB
@@ -18,31 +21,54 @@ const json = (body: unknown, status = 200) =>
 export async function handle(req: Request, env: Env, fetchImpl: typeof fetch = fetch): Promise<Response> {
   const url = new URL(req.url);
   if (req.method === 'GET' && url.pathname === '/v1/health') return json({ ok: true });
+  const authed = !!env.APP_KEY && req.headers.get('x-fieldcheck-key') === env.APP_KEY;
+  if (req.method === 'GET' && url.pathname === '/v1/usage') {
+    if (!authed) return json({ error: 'unauthorized' }, 401);
+    return json(await getUsage(env, userOf(req), fetchImpl));
+  }
   if (req.method !== 'POST' || url.pathname !== '/v1/analyze') return json({ error: 'not found' }, 404);
-  if (!env.APP_KEY || req.headers.get('x-fieldcheck-key') !== env.APP_KEY) return json({ error: 'unauthorized' }, 401);
+  if (!authed) return json({ error: 'unauthorized' }, 401);
+  const user = userOf(req);
 
-  let body: { image?: unknown; mediaType?: unknown };
+  let body: { image?: unknown; mediaType?: unknown; mode?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
   const image = typeof body.image === 'string' ? body.image : '';
   const mediaType = body.mediaType === 'image/png' ? 'image/png' : 'image/jpeg';
   if (!image || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'image must be base64' }, 400);
   if ((image.length * 3) / 4 > MAX_IMAGE_BYTES) return json({ error: 'image too large; send it under 4.5 MB' }, 413);
 
+  const mode = body.mode === 'detail' || body.mode === 'marks' ? body.mode : 'overview';
+  const detail = mode === 'detail';
+  const MODES = {
+    overview: { prompt: ANALYSIS_PROMPT, schema: RESULT_JSON_SCHEMA, ask: 'Fill in the report for this photo.' },
+    detail: { prompt: DETAIL_PROMPT, schema: DETAIL_JSON_SCHEMA, ask: 'Count the points on each antler of this buck.' },
+    marks: { prompt: MARKS_PROMPT, schema: MARKS_JSON_SCHEMA, ask: 'Place the four spread marks and count the points.' },
+  } as const;
+  const m = MODES[mode];
+
+  // Each whole-photo look counts as one check against the monthly allowance.
+  if (mode === 'overview') {
+    const u = await getUsage(env, user, fetchImpl);
+    if (u.used >= u.limit) {
+      return json({ error: 'limit_reached', message: u.plan === 'pro' ? `All ${u.limit} photo checks for this month are used.` : `All ${u.limit} free photo checks for this month are used. Brushline Pro includes more.`, ...u }, 402);
+    }
+  }
   const apiReq = {
-    model: env.MODEL || 'claude-sonnet-5-5',
+    model: (mode !== 'overview' && env.MODEL_DETAIL) || env.MODEL || 'claude-sonnet-5-5',
     max_tokens: 1024,
-    system: ANALYSIS_PROMPT,
+    system: m.prompt,
     // Structured outputs: the reply is JSON matching the schema, on every current model.
-    output_config: { format: { type: 'json_schema', schema: RESULT_JSON_SCHEMA } },
+    output_config: { format: { type: 'json_schema', schema: m.schema } },
     messages: [{
       role: 'user',
       content: [
         { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
-        { type: 'text', text: 'Fill in the report for this photo.' },
+        { type: 'text', text: m.ask },
       ],
     }],
   };
 
+  const started = Date.now();
   let r: Response;
   try {
     r = await fetchImpl('https://api.anthropic.com/v1/messages', {
@@ -66,7 +92,20 @@ export async function handle(req: Request, env: Env, fetchImpl: typeof fetch = f
   const text = out.content?.find((c) => c.type === 'text')?.text ?? '';
   let parsed: unknown = null;
   try { parsed = JSON.parse(text); } catch { /* handled below */ }
+  const ms = Date.now() - started;
+  console.log(`${mode === 'overview' ? 'overview' : mode === 'detail' ? 'close-up' : 'spread marks'} in ${(ms / 1000).toFixed(1)}s with ${out.model ?? apiReq.model}, image ${Math.round((image.length * 3) / 4 / 1024)} KB`);
+  if (mode === 'marks') {
+    const marks = validateMarks(parsed);
+    if (!marks) return json({ error: 'analysis came back unreadable' }, 502);
+    return json({ marks, model: out.model ?? apiReq.model, ms });
+  }
+  if (detail) {
+    const d = validateDetail(parsed);
+    if (!d) return json({ error: 'analysis came back unreadable' }, 502);
+    return json({ detail: d, model: out.model ?? apiReq.model, ms });
+  }
   const result = validateResult(parsed);
   if (!result) return json({ error: 'analysis came back unreadable' }, 502);
-  return json({ result, model: out.model ?? apiReq.model });
+  await countCheck(env, user);
+  return json({ result, model: out.model ?? apiReq.model, ms });
 }

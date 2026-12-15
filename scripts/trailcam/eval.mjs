@@ -1,4 +1,5 @@
 // Measures how accurate the photo check is on photos you have verified yourself.
+// It runs the same two looks as the phone (whole photo, then a close-up of a buck's head).
 //
 //   node scripts/trailcam/eval.mjs --dir path/to/photos --labels labels.csv --url https://YOUR-WORKER.workers.dev --key APP_KEY
 //
@@ -12,9 +13,11 @@
 //
 // Writes eval-results-<date>.json next to labels.csv so runs (e.g. two models) can be compared.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join, dirname, extname } from 'node:path';
+import { join, dirname } from 'node:path';
 import { truthOf, score } from './score.mjs';
-import { validateResult } from '../../src/engine/trailcam.ts';
+import sharp from 'sharp';
+import { cropRect } from '../../src/engine/trailcam.ts';
+import { analyzeTwoPass } from '../../src/engine/twoPass.ts';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
 const dir = arg('--dir'), labels = arg('--labels'), url = arg('--url'), key = arg('--key') ?? process.env.FIELDCHECK_APP_KEY;
@@ -35,17 +38,29 @@ for (const [i, row] of rows.entries()) {
   const path = join(dir, row.file);
   if (!existsSync(path)) { console.warn(`missing ${row.file}`); continue; }
   const buf = readFileSync(path);
-  if (buf.length > 4_400_000) { console.warn(`${row.file}: over 4.4 MB, shrink it first`); continue; }
-  const mediaType = extname(path).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
   let result = null, error;
-  try {
+  const call = async (mode, image) => {
     const r = await fetch(url.replace(/\/$/, '') + '/v1/analyze', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-fieldcheck-key': key ?? '' },
-      body: JSON.stringify({ image: buf.toString('base64'), mediaType }),
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-fieldcheck-key': key ?? '', 'x-fieldcheck-user': 'eval-script' },
+      body: JSON.stringify({ image, mediaType: 'image/jpeg', mode }),
     });
     const body = await r.json();
     if (!r.ok) throw new Error(body.error || r.status);
-    result = validateResult(body.result);
+    return body;
+  };
+  try {
+    const meta = await sharp(buf).rotate().metadata();
+    const [w, h] = meta.orientation >= 5 ? [meta.height, meta.width] : [meta.width, meta.height];
+    ({ result } = await analyzeTwoPass({
+      overviewImage: async () => (await sharp(buf).rotate().resize({ width: 1024, withoutEnlargement: true }).jpeg({ quality: 75 }).toBuffer()).toString('base64'),
+      cropImage: async (box) => {
+        const c = cropRect(box, w, h);
+        let img = sharp(buf).rotate().extract({ left: c.originX, top: c.originY, width: c.width, height: c.height });
+        if (c.width > 1280) img = img.resize({ width: 1280 });
+        return (await img.jpeg({ quality: 85 }).toBuffer()).toString('base64');
+      },
+      call,
+    }));
   } catch (e) { error = String(e.message || e); }
   out.push({ file: row.file, truth: truthOf(row), result, error });
   process.stdout.write(`\r${i + 1}/${rows.length} ${error ? 'error: ' + error : ''}`.padEnd(60));

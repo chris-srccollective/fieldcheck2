@@ -20,6 +20,8 @@ export interface DeerDetail {
   /** Points on each antler (1 inch or longer, beam tip counts); null if not countable. */
   pointsLeft: number | null;
   pointsRight: number | null;
+  /** counted = every point seen; estimated = best guess (some tines hidden or blurry). */
+  pointsConfidence: 'counted' | 'estimated' | 'unclear';
   unbranchedAntler: TriState;
   spreadVsEars: SpreadVsEars;
   headOn: boolean;
@@ -28,12 +30,21 @@ export interface DeerDetail {
 
 export interface Animal { species: Species; count: number; deer?: DeerDetail }
 
+/** Normalized box (0 to 1) around the main buck's head and antlers, for the close-up pass. */
+export interface Box { x: number; y: number; width: number; height: number }
+
 export interface TrailcamResult {
   imageQuality: 'good' | 'fair' | 'poor';
   empty: boolean;
   animals: Animal[];
   notes: string;
+  focusBox?: Box | null;
+  /** True when the antler fields came from a close-up of the head. */
+  closeUp?: boolean;
 }
+
+/** Close-up pass result: antler details only. */
+export interface DetailResult { found: boolean; imageQuality: 'good' | 'fair' | 'poor'; deer: DeerDetail | null }
 
 /** A person's correction of one photo. These, with measured harvests, become training data. */
 export interface TrailcamLabel {
@@ -47,9 +58,34 @@ export interface TrailcamLabel {
 
 // ---------------- JSON schema given to the model (tool input) ----------------
 
-// Structured-output schema (Claude API output_config.format). Rules for that feature: every
+// Structured-output schemas (Claude API output_config.format). Rules for that feature: every
 // object sets additionalProperties: false, and numeric/length limits are not allowed, so
-// ranges are stated in descriptions and enforced by validateResult below.
+// ranges are stated in descriptions and enforced by the validators below.
+const DEER_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    deerClass: { type: 'string', enum: [...DEER_CLASSES] },
+    antlers: { type: 'string', enum: [...ANTLER_STATES] },
+    pointsLeft: { type: ['integer', 'null'], description: "Points on the deer's left antler (viewer's right when it faces you), 0 to 20. Best estimate; null only if that antler is not visible at all." },
+    pointsRight: { type: ['integer', 'null'], description: "Points on the deer's right antler, 0 to 20. Best estimate; null only if that antler is not visible at all." },
+    pointsConfidence: { type: 'string', enum: ['counted', 'estimated', 'unclear'], description: 'counted = you can see every point clearly; estimated = best guess with some tines hidden or blurry; unclear = antlers not visible.' },
+    unbranchedAntler: { type: 'string', enum: ['yes', 'no', 'unsure'] },
+    spreadVsEars: { type: 'string', enum: [...SPREAD_VS_EARS] },
+    headOn: { type: 'boolean' },
+    earsAlert: { type: 'boolean' },
+  },
+  required: ['deerClass', 'antlers', 'pointsLeft', 'pointsRight', 'pointsConfidence', 'unbranchedAntler', 'spreadVsEars', 'headOn', 'earsAlert'],
+} as const;
+
+const BOX_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  description: 'Box around the head and full antlers of the most visible buck, as fractions of image width and height (0 to 1): x,y = top-left corner. Include all of both antlers and both ears.',
+  properties: { x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' } },
+  required: ['x', 'y', 'width', 'height'],
+} as const;
+
 export const RESULT_JSON_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -65,41 +101,48 @@ export const RESULT_JSON_SCHEMA = {
         properties: {
           species: { type: 'string', enum: [...SPECIES] },
           count: { type: 'integer', description: 'How many of this species are visible, 1 to 50.' },
-          deer: {
-            type: 'object',
-            additionalProperties: false,
-            description: 'Only for deer species: the single most visible deer of this species. Omit for non-deer.',
-            properties: {
-              deerClass: { type: 'string', enum: [...DEER_CLASSES] },
-              antlers: { type: 'string', enum: [...ANTLER_STATES] },
-              pointsLeft: { type: ['integer', 'null'], description: 'Points on the left antler, 0 to 20, or null if not countable.' },
-              pointsRight: { type: ['integer', 'null'], description: 'Points on the right antler, 0 to 20, or null if not countable.' },
-              unbranchedAntler: { type: 'string', enum: ['yes', 'no', 'unsure'] },
-              spreadVsEars: { type: 'string', enum: [...SPREAD_VS_EARS] },
-              headOn: { type: 'boolean' },
-              earsAlert: { type: 'boolean' },
-            },
-            required: ['deerClass', 'antlers', 'pointsLeft', 'pointsRight', 'unbranchedAntler', 'spreadVsEars', 'headOn', 'earsAlert'],
-          },
+          deer: { ...DEER_SCHEMA, description: 'Only for deer species: the single most visible deer of this species (the biggest buck if there is one). Omit for non-deer.' },
         },
         required: ['species', 'count'],
       },
     },
     notes: { type: 'string', description: 'One short sentence, under 300 characters.' },
+    focusBox: BOX_SCHEMA,
   },
   required: ['imageQuality', 'empty', 'animals', 'notes'],
 } as const;
 
-export const ANALYSIS_PROMPT = `You are checking a trail-camera or field photo for hunters in Texas.
-Reply with the report as JSON in the required format. Be conservative: when you cannot see something clearly, choose "unsure", "unclear", "unknown" or null rather than guessing.
+export const DETAIL_JSON_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    found: { type: 'boolean', description: 'true if a deer head with antlers (or pedicles) is visible in this close-up' },
+    imageQuality: { type: 'string', enum: ['good', 'fair', 'poor'] },
+    deer: DEER_SCHEMA,
+  },
+  required: ['found', 'imageQuality', 'deer'],
+} as const;
 
-Deer rules:
+const DEER_RULES = `Deer rules:
 - A point is a projection at least 1 inch long from a main beam or tine. The main beam tip counts as a point. Brow tines count.
-- unbranchedAntler is "yes" only if at least one antler clearly has no more than one point (a spike side). "no" only if both antlers are clearly branched.
+- Count each antler separately. Give your best count even when some tines are partly hidden, and set pointsConfidence to "estimated"; use "counted" only when you can see every point clearly. Use null for an antler only when it is not visible at all.
+- unbranchedAntler is "yes" only if at least one antler clearly has no more than one point (a spike side). "no" only if both antlers are clearly branched. Otherwise "unsure". Be strict here: this is used for legal checks.
 - spreadVsEars compares the widest inside spread of the antlers with the distance between the ear tips. Judge it only when the head faces the camera and the ears are up and out (alert); otherwise "unclear".
-- deerClass "button buck" is a young male with small bumps and no visible antlers; if you cannot tell a doe from a button buck, use "unknown".
+- deerClass "button buck" is a young male with small bumps and no visible antlers; if you cannot tell a doe from a button buck, use "unknown".`;
+
+export const ANALYSIS_PROMPT = `You are checking a trail-camera or field photo for hunters in Texas.
+Reply with the report as JSON in the required format. Be conservative about what you cannot see, but give best estimates where the format asks for them.
+
+${DEER_RULES}
 - Exotic deer are common in Texas: axis (spotted, long lyre antlers), fallow (palmate antlers), sika. Do not call them white-tailed deer.
+- If there is an antlered buck, give focusBox around its head and both full antlers. Omit focusBox if there is no antlered buck.
 Night infrared photos are often grainy: lower imageQuality accordingly.`;
+
+export const DETAIL_PROMPT = `This is a close-up crop of a buck's head from a trail-camera or field photo, for hunters in Texas.
+Look carefully at each antler: follow each main beam from the base to the tip and count every tine at least 1 inch long, including brow tines and the beam tip.
+Reply with the report as JSON in the required format.
+
+${DEER_RULES}`;
 
 // ---------------- validation ----------------
 
@@ -129,6 +172,7 @@ export function validateResult(raw: unknown): TrailcamResult | null {
         antlers: pick(d.antlers, ANTLER_STATES, 'unclear'),
         pointsLeft: pts(d.pointsLeft),
         pointsRight: pts(d.pointsRight),
+        pointsConfidence: pick(d.pointsConfidence, ['counted', 'estimated', 'unclear'] as const, pts(d.pointsLeft) !== null && pts(d.pointsRight) !== null ? 'estimated' : 'unclear'),
         unbranchedAntler: pick(d.unbranchedAntler, ['yes', 'no', 'unsure'] as const, 'unsure'),
         spreadVsEars: pick(d.spreadVsEars, SPREAD_VS_EARS, 'unclear'),
         headOn: d.headOn === true,
@@ -142,7 +186,79 @@ export function validateResult(raw: unknown): TrailcamResult | null {
     empty: r.empty === true && animals.length === 0,
     animals,
     notes: typeof r.notes === 'string' ? r.notes.slice(0, 300) : '',
+    focusBox: validateBox(r.focusBox),
+    closeUp: r.closeUp === true,
   };
+}
+
+function validateDeer(raw: unknown): DeerDetail | null {
+  const r = validateResult({ animals: [{ species: 'white-tailed deer', count: 1, deer: raw }] });
+  return r?.animals[0].deer ?? null;
+}
+
+export function validateBox(raw: unknown): Box | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const b = raw as Record<string, unknown>;
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+  let [x, y, w, h] = [n(b.x), n(b.y), n(b.width), n(b.height)];
+  // Some replies use 0-100 or 0-1000 instead of 0-1.
+  const big = Math.max(x, y, w, h);
+  if (big > 1.5) { const k = big > 100 ? 1000 : 100; [x, y, w, h] = [x / k, y / k, w / k, h / k]; }
+  if ([x, y, w, h].some((v) => !(v >= 0)) || w < 0.01 || h < 0.01 || x >= 1 || y >= 1) return null;
+  return { x, y, width: Math.min(w, 1 - x), height: Math.min(h, 1 - y) };
+}
+
+export function validateDetail(raw: unknown): DetailResult | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  return {
+    found: r.found === true,
+    imageQuality: pick(r.imageQuality, ['good', 'fair', 'poor'] as const, 'poor'),
+    deer: validateDeer(r.deer),
+  };
+}
+
+/**
+ * Folds a close-up result into the overview. The close-up wins on antler details, but the
+ * overview keeps its say on head angle and ear position (judged on the whole deer).
+ */
+export function mergeDetail(r: TrailcamResult, d: DetailResult | null): TrailcamResult {
+  if (!d || !d.found || !d.deer || d.imageQuality === 'poor') return r;
+  const idx = r.animals.findIndex((a) => a.deer?.deerClass === 'buck');
+  if (idx < 0) return r;
+  const base = r.animals[idx].deer!;
+  const det = d.deer;
+  const merged: DeerDetail = {
+    ...base,
+    antlers: det.antlers === 'unclear' ? base.antlers : det.antlers,
+    pointsLeft: det.pointsLeft ?? base.pointsLeft,
+    pointsRight: det.pointsRight ?? base.pointsRight,
+    pointsConfidence: det.pointsLeft !== null || det.pointsRight !== null ? det.pointsConfidence : base.pointsConfidence,
+    unbranchedAntler: det.unbranchedAntler === 'unsure' ? base.unbranchedAntler : det.unbranchedAntler,
+    // Spread is a ratio of antler width to ear width: both views can judge it, so only a
+    // clear close-up answer replaces an unclear overview one.
+    spreadVsEars: base.spreadVsEars === 'unclear' ? det.spreadVsEars : base.spreadVsEars,
+    headOn: base.headOn || det.headOn,
+    earsAlert: base.earsAlert || det.earsAlert,
+  };
+  const animals = r.animals.map((a, i) => (i === idx ? { ...a, deer: merged } : a));
+  return { ...r, animals, closeUp: true };
+}
+
+/**
+ * Pixel crop around a normalized box, padded so the whole rack and both ears fit even when
+ * the box is a little off. Never smaller than minSide pixels (or the image).
+ */
+export function cropRect(box: Box, imgW: number, imgH: number, pad = 0.6, minSide = 320) {
+  let w = box.width * imgW * (1 + 2 * pad);
+  let h = box.height * imgH * (1 + 2 * pad);
+  w = Math.min(imgW, Math.max(w, minSide));
+  h = Math.min(imgH, Math.max(h, minSide));
+  const cx = (box.x + box.width / 2) * imgW;
+  const cy = (box.y + box.height / 2) * imgH;
+  const originX = Math.round(Math.min(Math.max(0, cx - w / 2), imgW - w));
+  const originY = Math.round(Math.min(Math.max(0, cy - h / 2), imgH - h));
+  return { originX, originY, width: Math.round(w), height: Math.round(h) };
 }
 
 // ---------------- cautious summary ----------------
@@ -170,6 +286,7 @@ export function mainDeer(r: TrailcamResult, label?: TrailcamLabel): { species: S
     antlers: base?.antlers ?? 'unclear',
     pointsLeft: label && 'pointsLeft' in label ? label.pointsLeft ?? null : base?.pointsLeft ?? null,
     pointsRight: label && 'pointsRight' in label ? label.pointsRight ?? null : base?.pointsRight ?? null,
+    pointsConfidence: label && ('pointsLeft' in label || 'pointsRight' in label) ? 'counted' : base?.pointsConfidence ?? 'unclear',
     unbranchedAntler: label?.unbranchedAntler ?? base?.unbranchedAntler ?? 'unsure',
     spreadVsEars: base?.spreadVsEars ?? 'unclear',
     headOn: base?.headOn ?? false,
@@ -199,7 +316,7 @@ export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummar
     return { headline: what, isBuck: false, spreadCall: 'cant_judge', unbranched: 'unsure', lines };
   }
 
-  const ptsText = d.pointsLeft != null && d.pointsRight != null ? `${d.pointsLeft + d.pointsRight} pts (${d.pointsLeft}+${d.pointsRight})` : 'points unclear';
+  const ptsText = pointsText(d);
   let spreadCall = spreadCallOf(d, r.imageQuality);
   if (label?.spread13 === 'yes') spreadCall = 'likely_13_plus';
   if (label?.spread13 === 'no') spreadCall = 'likely_under_13';
@@ -222,3 +339,88 @@ export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummar
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function pointsText(d: Pick<DeerDetail, 'pointsLeft' | 'pointsRight' | 'pointsConfidence'>): string {
+  const { pointsLeft: l, pointsRight: r } = d;
+  if (l != null && r != null) return d.pointsConfidence === 'counted' ? `${l + r} pts (${l}+${r})` : `about ${l + r} pts (${l}+${r}, estimate)`;
+  if (l != null || r != null) return `one side ${l ?? r} pts, other side hidden`;
+  return 'points unclear';
+}
+
+
+// ---------------- spread-aid marks (auto-placed dots) ----------------
+
+export interface Mark { x: number; y: number; visible: boolean }
+export interface MarksResult {
+  found: boolean;
+  headOn: boolean;
+  earsAlert: boolean;
+  earTipLeft: Mark;
+  earTipRight: Mark;
+  antlerLeft: Mark;
+  antlerRight: Mark;
+  pointsLeft: number | null;
+  pointsRight: number | null;
+  pointsConfidence: 'counted' | 'estimated' | 'unclear';
+}
+
+const MARK_SCHEMA = (what: string) => ({
+  type: 'object',
+  additionalProperties: false,
+  description: `${what}. x and y are fractions of the image width and height (0 to 1, from the top-left corner). visible=false if you cannot see it.`,
+  properties: { x: { type: 'number' }, y: { type: 'number' }, visible: { type: 'boolean' } },
+  required: ['x', 'y', 'visible'],
+});
+
+export const MARKS_JSON_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    found: { type: 'boolean', description: 'true if a deer head with antlers is visible' },
+    headOn: { type: 'boolean', description: 'the face points at the camera' },
+    earsAlert: { type: 'boolean', description: 'both ears are up and out to the sides' },
+    earTipLeft: MARK_SCHEMA("Tip of the ear on the image's left side"),
+    earTipRight: MARK_SCHEMA("Tip of the ear on the image's right side"),
+    antlerLeft: MARK_SCHEMA("Inside edge of the main beam on the image's left side, at the widest point of the inside spread"),
+    antlerRight: MARK_SCHEMA("Inside edge of the main beam on the image's right side, at the widest point of the inside spread"),
+    pointsLeft: { type: ['integer', 'null'], description: "Points on the antler on the image's left, 0 to 20, best estimate; null if not visible." },
+    pointsRight: { type: ['integer', 'null'], description: "Points on the antler on the image's right, 0 to 20, best estimate; null if not visible." },
+    pointsConfidence: { type: 'string', enum: ['counted', 'estimated', 'unclear'] },
+  },
+  required: ['found', 'headOn', 'earsAlert', 'earTipLeft', 'earTipRight', 'antlerLeft', 'antlerRight', 'pointsLeft', 'pointsRight', 'pointsConfidence'],
+} as const;
+
+export const MARKS_PROMPT = `This is a close-up of a buck's head from a hunter's photo in Texas.
+Place four marks on the image for a spread check:
+- the tip of each ear (ears up and out),
+- the inside edge of each main beam where the inside spread between the antlers is widest.
+Coordinates are fractions of the image size (0 to 1) measured from the top-left corner. Be as precise as you can: the hunter will compare the two widths.
+Also count the points on each antler (a point is at least 1 inch long; the beam tip and brow tines count). Give best estimates and set pointsConfidence.
+Reply with JSON in the required format.`;
+
+function validateMark(raw: unknown): Mark {
+  const m = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  let x = typeof m.x === 'number' && Number.isFinite(m.x) ? m.x : NaN;
+  let y = typeof m.y === 'number' && Number.isFinite(m.y) ? m.y : NaN;
+  if (Math.max(x, y) > 1.5) { const k = Math.max(x, y) > 100 ? 1000 : 100; x /= k; y /= k; }
+  const ok = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+  return { x: ok ? x : 0.5, y: ok ? y : 0.5, visible: ok && m.visible !== false };
+}
+
+export function validateMarks(raw: unknown): MarksResult | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const d = validateResult({ animals: [{ species: 'white-tailed deer', count: 1, deer: { pointsLeft: r.pointsLeft, pointsRight: r.pointsRight, pointsConfidence: r.pointsConfidence } }] })!.animals[0].deer!;
+  return {
+    found: r.found === true,
+    headOn: r.headOn === true,
+    earsAlert: r.earsAlert === true,
+    earTipLeft: validateMark(r.earTipLeft),
+    earTipRight: validateMark(r.earTipRight),
+    antlerLeft: validateMark(r.antlerLeft),
+    antlerRight: validateMark(r.antlerRight),
+    pointsLeft: d.pointsLeft,
+    pointsRight: d.pointsRight,
+    pointsConfidence: d.pointsConfidence,
+  };
+}

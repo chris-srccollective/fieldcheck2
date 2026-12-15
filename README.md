@@ -1,4 +1,4 @@
-# FieldCheck (BuckScope): v0.3
+# Brushline: v0.4
 
 This is an offline-first field aid for hunters, built for Android and iOS from one codebase using Expo (SDK 58) and React Native.
 It covers Phases 1–3 of the build guide for **Texas white-tailed deer, 2026–27**.
@@ -8,7 +8,7 @@ It covers Phases 1–3 of the build guide for **Texas white-tailed deer, 2026–
 | Tab | What it does |
 |---|---|
 | **Check** | Takes one GPS fix, finds the county offline, and runs the rule engine on date, weapon, youth status, MLDP and the deer. You get a green, red, amber or gray result with reasons and a link to the official TPWD county page. It warns you when you're within 1.5 km of a county line. |
-| **Trail Cam** | Sorts batches of trail-cam photos by species, buck or doe, points and whether a buck may meet antler restrictions, using Claude's vision AI through FieldCheck's server. Every result can be corrected. Setup and accuracy testing: `docs/PHOTO-CHECK.md`. |
+| **Trail Cam** | Sorts batches of trail-cam photos by species, buck or doe, points and whether a buck may meet antler restrictions, using Claude's vision AI through Brushline's server. Every result can be corrected. Setup and accuracy testing: `docs/PHOTO-CHECK.md`. |
 | **Spread** | Photo aid based on TPWD's ear-tip rule. Mark 4 points on a head-on photo to get a "likely 13"+ / too close / likely under" call, which you can send to Check. |
 | **Log** | Sightings, sign and harvests, each with a photo, GPS and notes, stored in on-device SQLite. Harvests feed the bag counts that the rule engine checks. Bucks can be measured (spread, points, side photo) to build the photo-check test set. |
 | **Rules** | Rule version and review status, update check, coverage, statewide dates, definitions and sources. |
@@ -23,7 +23,7 @@ src/engine/         rules.ts (deterministic evaluator), geo.ts (point-in-polygon
 src/data/           rulepack-tx-whitetail-2026-27.json, tx-counties.json (254 counties, generated)
 src/db/store.ts     SQLite log, settings, bag counts
 scripts/            build-counties.mjs (regenerates county outlines from us-atlas)
-tests/              node --test suite: engine, county lookup, TPWD parser, photo check, server (50 tests)
+tests/              node --test suite: engine, county lookup, TPWD parser, photo check, server (71 tests)
 server/             photo analysis server (Cloudflare Worker → Claude vision)
 scripts/trailcam/   accuracy scorer for the photo check
 docs/PHOTO-CHECK.md photo check setup, test set and ship targets
@@ -51,7 +51,7 @@ eas build --profile development --platform android   # or ios
 ## Ship to the stores
 
 1. Create a Google Play Console account ($25 one-time) and an Apple Developer account ($99/year).
-2. Change `com.fieldcheck.app` in `app.json` to your own bundle ID, and replace the icons in `assets/`.
+2. The app ID is `com.srccollective.fieldcheck` (iOS bundle ID and Android package, in `app.json`). It can't change once an app is in a store.
 3. Build: `eas build --profile production --platform all`
 4. Submit: `eas submit --platform android` and `eas submit --platform ios`
 5. Both stores need a privacy policy URL. The app collects location and photos, and keeps them on the device only.

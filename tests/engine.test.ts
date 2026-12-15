@@ -154,3 +154,11 @@ test('isNewer', () => {
   assert.equal(isNewer({ ...pack, builtAt: '2026-01-01', contentHash: 'x' }, pack), false);
   assert.equal(isNewer({ ...pack }, pack), false);
 });
+
+test('GitHub page links become raw file links', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/lib/packStore.ts', import.meta.url), 'utf8');
+  const body = src.match(/export function rawUrl[\s\S]*?\n}\n/)![0].replace('export ', '').replace('(u: string): string', '(u)');
+  const rawUrl = new Function(`${body}; return rawUrl;`)();
+  assert.equal(rawUrl('https://github.com/me/brush/blob/main/rulepacks/tx-whitetail.json'), 'https://raw.githubusercontent.com/me/brush/main/rulepacks/tx-whitetail.json');
+  assert.equal(rawUrl('https://raw.githubusercontent.com/me/brush/main/rulepacks/tx-whitetail.json'), 'https://raw.githubusercontent.com/me/brush/main/rulepacks/tx-whitetail.json');
+});

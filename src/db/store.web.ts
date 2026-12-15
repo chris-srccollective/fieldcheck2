@@ -12,8 +12,9 @@ export interface LogEntry {
   measuredSpreadIn?: number | null; pointsLeft?: number | null; pointsRight?: number | null; sidePhotoUri?: string | null; trainingConsent?: number;
 }
 export interface TrailcamPhoto {
-  id: number; createdAt: number; photoUri: string; status: 'pending' | 'done' | 'error';
+  id: number; createdAt: number; photoUri: string; status: 'pending' | 'done' | 'error' | 'grouped';
   result: TrailcamResult | null; label: TrailcamLabel | null; error: string | null; model: string | null;
+  takenAt: number | null; burstOf: number | null;
 }
 export interface Settings { weapon: Weapon; isYouth: boolean; hasArcheryEndorsement: boolean; onMldpProperty: boolean }
 
@@ -65,14 +66,20 @@ export function bagStatus(licenseYear: { start: string; end: string }, fips?: st
 let tc: TrailcamPhoto[] = [];
 let tcId = 1;
 const upd = (id: number, p: Partial<TrailcamPhoto>) => { tc = tc.map((t) => (t.id === id ? { ...t, ...p } : t)); };
-export function addTrailcamPhoto(photoUri: string): number {
+export function addTrailcamPhoto(photoUri: string, takenAt: number | null = null): number {
   const id = tcId++;
-  tc = [{ id, createdAt: Date.now(), photoUri, status: 'pending', result: null, label: null, error: null, model: null }, ...tc];
+  tc = [{ id, createdAt: Date.now(), photoUri, status: 'pending', result: null, label: null, error: null, model: null, takenAt, burstOf: null }, ...tc];
   return id;
 }
+export function setBurst(repId: number, memberIds: number[]) {
+  tc = tc.map((t) => (memberIds.includes(t.id) ? { ...t, burstOf: repId, status: 'grouped' } : t));
+}
 export function listTrailcam(): TrailcamPhoto[] { return [...tc]; }
-export function setTrailcamResult(id: number, result: TrailcamResult, model: string) { upd(id, { status: 'done', result, model, error: null }); }
+export function setTrailcamResult(id: number, result: TrailcamResult, model: string) {
+  upd(id, { status: 'done', result, model, error: null });
+  tc = tc.map((t) => (t.burstOf === id ? { ...t, status: 'done', result, model: 'same burst', error: null } : t));
+}
 export function setTrailcamError(id: number, error: string) { upd(id, { status: 'error', error }); }
 export function setTrailcamPending(id: number) { upd(id, { status: 'pending', error: null }); }
 export function setTrailcamLabel(id: number, label: TrailcamLabel | null) { upd(id, { label }); }
-export function deleteTrailcam(id: number) { tc = tc.filter((t) => t.id !== id); }
+export function deleteTrailcam(id: number) { tc = tc.filter((t) => t.id !== id && t.burstOf !== id); }
