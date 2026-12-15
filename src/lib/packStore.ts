@@ -57,8 +57,12 @@ export async function checkForPackUpdate(force = false): Promise<void> {
     const t = setTimeout(() => ctl.abort(), 15000);
     const r = await fetch(url, { signal: ctl.signal, headers: { 'cache-control': 'no-cache' } });
     clearTimeout(t);
+    if (r.status === 404) throw new Error('rule file not found at the update address (check the link, and that the repository is public)');
     if (!r.ok) throw new Error(`server answered ${r.status}`);
-    const p = (await r.json()) as RulePack;
+    const text = await r.text();
+    if (text.trimStart().startsWith('<')) throw new Error('the update address returns a web page, not the rule file. Use the "Raw" link (raw.githubusercontent.com)');
+    let p: RulePack;
+    try { p = JSON.parse(text) as RulePack; } catch { throw new Error('the update address does not return a rule file'); }
     const now = Date.now();
     setKv('packLastCheck', String(now));
     const problem = validatePack(p, BUNDLED);

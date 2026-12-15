@@ -25,3 +25,7 @@ export async function analyzePhoto(_uri: string): Promise<{ result: TrailcamResu
   await new Promise((r) => setTimeout(r, 400));
   return { result: SAMPLES[i++ % SAMPLES.length], model: 'sample' };
 }
+
+export async function testConnection(): Promise<string> {
+  return 'Preview: the browser cannot reach the analysis server. Test on your phone.';
+}

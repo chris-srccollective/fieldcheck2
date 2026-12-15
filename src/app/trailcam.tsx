@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
@@ -6,9 +6,10 @@ import { Button, Card, Chips, Dim, H, Label } from '../ui/components';
 import { C } from '../ui/theme';
 import { summarize, type DeerClass, type TrailcamLabel } from '../engine/trailcam';
 import type { TriState } from '../engine/types';
-import { analyzePhoto, analyzerConfigured, IS_SAMPLE } from '../lib/trailcamClient';
+import { analyzerConfigured, IS_SAMPLE, testConnection } from '../lib/trailcamClient';
+import { isAnalyzing, pumpQueue, subscribeQueue } from '../lib/trailcamQueue';
 import {
-  addTrailcamPhoto, deleteTrailcam, listTrailcam, persistPhoto, setTrailcamError, setTrailcamLabel, setTrailcamPending, setTrailcamResult, type TrailcamPhoto,
+  addTrailcamPhoto, deleteTrailcam, listTrailcam, persistPhoto, setTrailcamLabel, setTrailcamPending, type TrailcamPhoto,
 } from '../db/store';
 
 type Filter = 'all' | 'bucks' | 'may' | 'unjudged' | 'other';
@@ -20,38 +21,18 @@ const TRI: { value: TriState; label: string }[] = [{ value: 'yes', label: 'Yes' 
 const CLASSES: { value: DeerClass | 'none'; label: string }[] = [
   { value: 'buck', label: 'Buck' }, { value: 'doe', label: 'Doe' }, { value: 'button buck', label: 'Button buck' }, { value: 'none', label: 'Not a deer' },
 ];
-const CONCURRENCY = 2;
 
 export default function TrailcamScreen() {
   const [photos, setPhotos] = useState<TrailcamPhoto[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const running = useRef(0);
-  const mounted = useRef(true);
+  const [conn, setConn] = useState<string | null>(null);
 
   const refresh = useCallback(() => setPhotos(listTrailcam()), []);
-  useFocusEffect(refresh);
-  useEffect(() => () => { mounted.current = false; }, []);
-
-  // Works through pending photos, two at a time.
-  const pump = useCallback(() => {
-    while (running.current < CONCURRENCY) {
-      const next = listTrailcam().reverse().find((p) => p.status === 'pending' && !inFlight.has(p.id));
-      if (!next) return;
-      inFlight.add(next.id);
-      running.current++;
-      analyzePhoto(next.photoUri)
-        .then(({ result, model }) => setTrailcamResult(next.id, result, model))
-        .catch((e) => setTrailcamError(next.id, e instanceof Error ? e.message : 'Analysis failed.'))
-        .finally(() => {
-          inFlight.delete(next.id);
-          running.current--;
-          if (mounted.current) { refresh(); pump(); }
-        });
-    }
-  }, [refresh]);
-  useEffect(() => { pump(); }, [photos.length, pump]);
+  // Re-read whenever the background queue finishes a photo, and restart any waiting work.
+  useEffect(() => subscribeQueue(refresh), [refresh]);
+  useFocusEffect(useCallback(() => { refresh(); pumpQueue(); }, [refresh]));
 
   async function addPhotos() {
     setMsg(null);
@@ -64,6 +45,12 @@ export default function TrailcamScreen() {
       addTrailcamPhoto(uri);
     }
     refresh();
+    pumpQueue();
+  }
+
+  async function runTest() {
+    setConn('Testing…');
+    setConn(await testConnection());
   }
 
   const rows = useMemo(() => photos.map((p) => ({ p, s: p.result ? summarize(p.result, p.label ?? undefined) : null })), [photos]);
@@ -107,6 +94,8 @@ export default function TrailcamScreen() {
             {photos.length} photos · {counts.bucks} bucks · {counts.may} may meet AR{pending ? ` · analyzing ${pending}…` : ''}
           </Text>
         ) : null}
+        <Button title="Test connection" kind="ghost" onPress={runTest} />
+        {conn ? <Text style={{ color: conn.startsWith('Connected') ? C.ok : C.warn, marginTop: 6, fontSize: 15 }}>{conn}</Text> : null}
         <Dim style={{ marginTop: 8 }}>Photos are shrunk on your phone, then sent to FieldCheck's server and analyzed by Anthropic's Claude AI. FieldCheck does not keep them on the server. Photo checks are a guide only; confirm every buck in the field.</Dim>
       </Card>
 
@@ -122,7 +111,7 @@ export default function TrailcamScreen() {
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Image source={{ uri: p.photoUri }} style={{ width: 120, height: 90, borderRadius: 8, backgroundColor: C.cardHi }} />
             <View style={{ flex: 1 }}>
-              {p.status === 'pending' ? <Text style={{ color: C.dim, fontSize: 16 }}>Analyzing…</Text> : null}
+              {p.status === 'pending' ? <Text style={{ color: C.dim, fontSize: 16 }}>{isAnalyzing(p.id) ? 'Analyzing…' : 'Waiting…'}</Text> : null}
               {p.status === 'error' ? <Text style={{ color: C.warn, fontSize: 15 }}>{p.error}</Text> : null}
               {s ? (
                 <>
@@ -134,7 +123,7 @@ export default function TrailcamScreen() {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {p.status === 'error' ? <View style={{ flex: 1 }}><Button title="Retry" kind="ghost" onPress={() => { setTrailcamPending(p.id); refresh(); }} /></View> : null}
+            {p.status === 'error' ? <View style={{ flex: 1 }}><Button title="Retry" kind="ghost" onPress={() => { setTrailcamPending(p.id); refresh(); pumpQueue(); }} /></View> : null}
             {p.status === 'done' ? <View style={{ flex: 1 }}><Button title={editing === p.id ? 'Close' : 'Correct'} kind="ghost" onPress={() => setEditing(editing === p.id ? null : p.id)} /></View> : null}
             <View style={{ flex: 1 }}><Button title="Delete" kind="danger" onPress={() => { deleteTrailcam(p.id); if (editing === p.id) setEditing(null); refresh(); }} /></View>
           </View>
@@ -146,7 +135,6 @@ export default function TrailcamScreen() {
   );
 }
 
-const inFlight = new Set<number>();
 
 /** Lets the hunter fix what the photo check got wrong. Corrections become training data. */
 function Correction({ photo, onSaved }: { photo: TrailcamPhoto; onSaved: () => void }) {

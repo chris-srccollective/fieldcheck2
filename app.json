@@ -9,14 +9,14 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0E120F",
     "ios": {
-      "bundleIdentifier": "com.srccollectiveapp.app",
+      "bundleIdentifier": "com.srccollective.fieldcheck",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.srccollectiveapp.app",
+      "package": "com.srccollective.fieldcheck",
       "adaptiveIcon": {
         "backgroundColor": "#0E120F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -64,7 +64,7 @@
       ]
     ],
     "extra": {
-      "rulePackUrl": "https://github.com/chris-srccollective/fieldcheck2/blob/main/rulepacks/tx-whitetail.json",
+      "rulePackUrl": "",
       "analyzerUrl": "",
       "analyzerKey": ""
     }

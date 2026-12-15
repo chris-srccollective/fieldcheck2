@@ -26,7 +26,11 @@
    - When asked for `ANTHROPIC_API_KEY`, paste the key from step 1.
    - For `APP_KEY`, make up a long random password and save it; the app needs it in step 4.
    - `deploy` prints the server address, like `https://fieldcheck-analyzer.YOUR-NAME.workers.dev`.
-4. **Point the app at it.** In `app.json` under `expo.extra`, set `analyzerUrl` to that address and `analyzerKey` to your APP_KEY.
+4. **Point the app at it, without putting the key in GitHub.** At expo.dev, open your project, go to **Environment variables**, and add two variables for the production and preview environments:
+   - `FIELDCHECK_ANALYZER_URL` = the server address
+   - `FIELDCHECK_ANALYZER_KEY` = your APP_KEY, marked **Sensitive**
+
+   `app.config.js` reads both at build time. Leave `analyzerUrl` and `analyzerKey` in `app.json` empty.
 5. **Check it's up.** Open `ANALYZER-ADDRESS/v1/health` in a browser. It should show `{"ok":true}`.
 6. **Build and test.** Run `eas build -p android --profile preview`, install it, and run a week of trail-cam photos through the Trail Cam tab.
 

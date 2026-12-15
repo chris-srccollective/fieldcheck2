@@ -4,3 +4,5 @@ dist/
 ios/
 android/
 *.log
+.env
+.env.local
