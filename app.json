@@ -65,8 +65,8 @@
     ],
     "extra": {
       "rulePackUrl": "https://github.com/chris-srccollective/fieldcheck2/blob/main/rulepacks/tx-whitetail.json",
-      "analyzerUrl": "https://fieldcheck-analyzer.field-check.workers.dev/",
-      "analyzerKey": "bellepoint47993654"
+      "analyzerUrl": "",
+      "analyzerKey": ""
     }
   }
 }
