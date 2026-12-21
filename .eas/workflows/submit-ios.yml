@@ -1,0 +1,33 @@
+name: Ship to TestFlight
+
+# Push app code to main -> EAS builds iOS (production) and submits to TestFlight.
+# Requires the Expo project to be linked to this GitHub repo, and an
+# App Store Connect API key assigned to the app (eas credentials --platform ios).
+# Add [eas skip] to a commit message to push without shipping.
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'src/**'
+      - '!src/data/**'
+      - 'assets/**'
+      - 'app.json'
+      - 'app.config.js'
+      - 'eas.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'metro.config.js'
+
+jobs:
+  build_ios:
+    name: Build iOS app
+    type: build
+    params:
+      platform: ios
+      profile: production
+  submit_ios:
+    name: Submit to TestFlight
+    needs: [build_ios]
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
