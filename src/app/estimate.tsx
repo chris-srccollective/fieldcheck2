@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Button, Card, HeroCard, Dim, Disclaimer, H } from '../ui/components';
 import { C } from '../ui/theme';
 import { estimateSpread, nearestDot, type Pt } from '../engine/spread';
+import { IDENTITY_ZOOM, boxToNorm, panZoom, pinchZoom, zoomAt, type Zoom } from '../engine/zoom';
 import { pointsText, type MarksResult } from '../engine/trailcam';
 import { setSession } from '../state/session';
 import { usePack } from '../lib/packStore';
@@ -29,7 +30,26 @@ export default function EstimateScreen() {
   const [err, setErr] = useState<string | null>(null);
   const [box, setBox] = useState({ w: 1, h: 1 });
   const [dragging, setDragging] = useState(false);
-  const grabbed = useRef(-1);
+  const [zoom, setZoomState] = useState<Zoom>(IDENTITY_ZOOM);
+  const zoomRef = useRef<Zoom>(IDENTITY_ZOOM);
+  const boxRef = useRef(box);
+  const gesture = useRef<{
+    mode: 'none' | 'dot' | 'pan' | 'pinch';
+    idx: number;
+    placedNew: boolean;
+    start: Pt;
+    startZoom: Zoom;
+    pinchMid: Pt;
+    pinchDist: number;
+    offsetX: number;
+    offsetY: number;
+    moved: boolean;
+    startedAt: number;
+  }>({ mode: 'none', idx: -1, placedNew: false, start: { x: 0, y: 0 }, startZoom: IDENTITY_ZOOM, pinchMid: { x: 0, y: 0 }, pinchDist: 0, offsetX: 0, offsetY: 0, moved: false, startedAt: 0 });
+  const lastTap = useRef<{ at: number; p: Pt }>({ at: 0, p: { x: 0, y: 0 } });
+
+  function setZoom(z: Zoom) { zoomRef.current = z; setZoomState(z); }
+  function resetZoom() { setZoom(IDENTITY_ZOOM); }
 
   async function pick(camera: boolean) {
     setErr(null);
@@ -42,7 +62,7 @@ export default function EstimateScreen() {
     if (r.canceled || !r.assets?.[0]) return;
     const a = r.assets[0];
     const img = { uri: a.uri, w: a.width || 4, h: a.height || 3 };
-    setPhoto(img); setView(img); setAuto(null); setDots([null, null, null, null]);
+    setPhoto(img); setView(img); setAuto(null); setDots([null, null, null, null]); resetZoom();
   }
 
   async function runAuto() {
@@ -50,7 +70,7 @@ export default function EstimateScreen() {
     setBusy(true); setErr(null);
     try {
       const r = await autoMarkPhoto(photo.uri, photo.w, photo.h);
-      setView({ uri: r.imageUri, w: r.width || photo.w, h: r.height || photo.h });
+      setView({ uri: r.imageUri, w: r.width || photo.w, h: r.height || photo.h }); resetZoom();
       setAuto(r.marks);
       const m = r.marks;
       setDots([m.earTipLeft, m.earTipRight, m.antlerLeft, m.antlerRight].map((d) => (d.visible ? { x: d.x, y: d.y } : null)));
@@ -62,26 +82,121 @@ export default function EstimateScreen() {
     }
   }
 
-  // Touch handling: grab the nearest dot and drag it, or place the next missing dot.
-  const toNorm = (e: GestureResponderEvent): Pt => ({
-    x: Math.min(1, Math.max(0, e.nativeEvent.locationX / box.w)),
-    y: Math.min(1, Math.max(0, e.nativeEvent.locationY / box.h)),
+  // Touch handling. One finger: grab the nearest dot and drag it, or place
+  // the next missing dot; with all dots placed, drag pans a zoomed photo and
+  // double-tap toggles zoom. Two fingers: pinch to zoom and pan. Dots live in
+  // normalized image coordinates, converted through the current zoom, so
+  // placement stays exact at any magnification.
+  const toNorm = (p: Pt): Pt => boxToNorm(p, zoomRef.current, boxRef.current);
+  /** Dot position in untransformed box coordinates (inside the zoomed view). */
+  const toContent = (p: Pt): Pt => ({ x: p.x * box.w, y: p.y * box.h });
+  /** Dot position in on-screen box coordinates (for grab distance). */
+  const toScreen = (p: Pt): Pt => {
+    const c = toContent(p);
+    return {
+      x: box.w / 2 + zoom.tx + zoom.scale * (c.x - box.w / 2),
+      y: box.h / 2 + zoom.ty + zoom.scale * (c.y - box.h / 2),
+    };
+  };
+  const touchPt = (t: { pageX: number; pageY: number }): Pt => ({
+    x: t.pageX - gesture.current.offsetX,
+    y: t.pageY - gesture.current.offsetY,
   });
-  const toScreen = (p: Pt): Pt => ({ x: p.x * box.w, y: p.y * box.h });
+
+  function startPinch(e: GestureResponderEvent) {
+    const g = gesture.current;
+    // A dot placed by the first finger of this gesture was probably the start
+    // of a pinch, not a placement — take it back.
+    if (g.mode === 'dot' && g.placedNew && g.idx >= 0) {
+      const idx = g.idx;
+      setDots((ds) => ds.map((d, i) => (i === idx ? null : d)));
+    }
+    const [a, b] = e.nativeEvent.touches;
+    const pa = touchPt(a);
+    const pb = touchPt(b);
+    g.mode = 'pinch';
+    g.idx = -1;
+    g.placedNew = false;
+    g.startZoom = zoomRef.current;
+    g.pinchMid = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+    g.pinchDist = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+  }
+
   function onGrant(e: GestureResponderEvent) {
-    const p = toNorm(e);
-    const near = nearestDot(dots.map((d) => (d ? toScreen(d) : null)), toScreen(p), GRAB);
-    const idx = near >= 0 ? near : dots.findIndex((d) => !d);
-    grabbed.current = idx;
-    if (idx >= 0) { setDragging(true); setDots((ds) => ds.map((d, i) => (i === idx ? p : d))); }
+    const g = gesture.current;
+    const t = e.nativeEvent.touches[0];
+    g.offsetX = t.pageX - e.nativeEvent.locationX;
+    g.offsetY = t.pageY - e.nativeEvent.locationY;
+    g.start = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
+    g.startZoom = zoomRef.current;
+    g.moved = false;
+    g.startedAt = Date.now();
+    g.placedNew = false;
+    setDragging(true);
+    if (e.nativeEvent.touches.length >= 2) { startPinch(e); return; }
+    const near = nearestDot(dots.map((d) => (d ? toScreen(d) : null)), g.start, GRAB);
+    const missing = dots.findIndex((d) => !d);
+    if (near >= 0 || missing >= 0) {
+      const idx = near >= 0 ? near : missing;
+      g.mode = 'dot';
+      g.idx = idx;
+      g.placedNew = near < 0;
+      const p = toNorm(g.start);
+      setDots((ds) => ds.map((d, i) => (i === idx ? p : d)));
+    } else {
+      g.mode = 'pan';
+      g.idx = -1;
+    }
   }
+
   function onMove(e: GestureResponderEvent) {
-    const idx = grabbed.current;
-    if (idx < 0) return;
-    const p = toNorm(e);
-    setDots((ds) => ds.map((d, i) => (i === idx ? p : d)));
+    const g = gesture.current;
+    if (e.nativeEvent.touches.length >= 2) {
+      if (g.mode !== 'pinch') startPinch(e);
+      const [a, b] = e.nativeEvent.touches;
+      const pa = touchPt(a);
+      const pb = touchPt(b);
+      const mid = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+      const dist = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+      setZoom(pinchZoom(g.startZoom, boxRef.current, g.pinchMid, g.pinchDist, mid, dist));
+      g.moved = true;
+      return;
+    }
+    if (g.mode === 'pinch') return; // one finger lifted mid-pinch; wait for release
+    const p = touchPt(e.nativeEvent.touches[0]);
+    if (Math.hypot(p.x - g.start.x, p.y - g.start.y) > 6) g.moved = true;
+    if (g.mode === 'dot' && g.idx >= 0) {
+      const n = toNorm(p);
+      const idx = g.idx;
+      setDots((ds) => ds.map((d, i) => (i === idx ? n : d)));
+    } else if (g.mode === 'pan') {
+      setZoom(panZoom(g.startZoom, boxRef.current, p.x - g.start.x, p.y - g.start.y));
+    }
   }
-  function onRelease() { grabbed.current = -1; setDragging(false); }
+
+  function onRelease() {
+    const g = gesture.current;
+    // Double-tap (all dots placed, tap away from a dot) toggles zoom.
+    if (g.mode === 'pan' && !g.moved && Date.now() - g.startedAt < 300) {
+      const now = Date.now();
+      const prev = lastTap.current;
+      if (now - prev.at < 350 && Math.hypot(g.start.x - prev.p.x, g.start.y - prev.p.y) < 40) {
+        setZoom(zoomRef.current.scale > 1
+          ? IDENTITY_ZOOM
+          : zoomAt(zoomRef.current, boxRef.current, g.start, 2.5));
+        lastTap.current = { at: 0, p: { x: 0, y: 0 } };
+      } else {
+        lastTap.current = { at: now, p: g.start };
+      }
+    }
+    g.mode = 'none';
+    g.idx = -1;
+    setDragging(false);
+  }
+
+  function zoomStep(factor: number) {
+    setZoom(zoomAt(zoomRef.current, boxRef.current, { x: box.w / 2, y: box.h / 2 }, zoomRef.current.scale * factor));
+  }
 
   const placed = dots.filter(Boolean).length;
   const next = dots.findIndex((d) => !d);
@@ -119,7 +234,11 @@ export default function EstimateScreen() {
             {placed < 4 ? `Tap the ${NAMES[next]}` : 'Drag any dot to fix it'}
           </Text>
           <View
-            onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+            onLayout={(e: LayoutChangeEvent) => {
+              const b = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height };
+              boxRef.current = b;
+              setBox(b);
+            }}
             onStartShouldSetResponder={() => true}
             onMoveShouldSetResponder={() => true}
             onResponderTerminationRequest={() => false}
@@ -129,14 +248,30 @@ export default function EstimateScreen() {
             onResponderTerminate={onRelease}
             style={{ width: '100%', aspectRatio: view.w / view.h, borderRadius: 10, overflow: 'hidden' }}
           >
-            <Image source={{ uri: view.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" pointerEvents="none" />
-            {dots[0] && dots[1] ? <Line a={toScreen(dots[0])} b={toScreen(dots[1])} color={C.info} /> : null}
-            {dots[2] && dots[3] ? <Line a={toScreen(dots[2])} b={toScreen(dots[3])} color={C.accent} /> : null}
-            {dots.map((d, i) => (d ? (
-              <View key={i} pointerEvents="none" style={{ position: 'absolute', left: toScreen(d).x - 13, top: toScreen(d).y - 13, width: 26, height: 26, borderRadius: 13, borderWidth: 3, borderColor: DOT_COLORS[i], backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#fff' }} />
-              </View>
-            ) : null))}
+            <View
+              pointerEvents="none"
+              style={{
+                width: '100%', height: '100%',
+                transform: [{ translateX: zoom.tx }, { translateY: zoom.ty }, { scale: zoom.scale }],
+              }}
+            >
+              <Image source={{ uri: view.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              {dots[0] && dots[1] ? <Line a={toContent(dots[0])} b={toContent(dots[1])} color={C.info} thickness={3 / zoom.scale} /> : null}
+              {dots[2] && dots[3] ? <Line a={toContent(dots[2])} b={toContent(dots[3])} color={C.accent} thickness={3 / zoom.scale} /> : null}
+              {dots.map((d, i) => (d ? (
+                <View key={i} style={{ position: 'absolute', left: toContent(d).x - 13 / zoom.scale, top: toContent(d).y - 13 / zoom.scale, width: 26 / zoom.scale, height: 26 / zoom.scale, borderRadius: 13 / zoom.scale, borderWidth: 3 / zoom.scale, borderColor: DOT_COLORS[i], backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 4 / zoom.scale, height: 4 / zoom.scale, borderRadius: 2 / zoom.scale, backgroundColor: '#fff' }} />
+                </View>
+              ) : null))}
+            </View>
+          </View>
+          <Dim style={{ textAlign: 'center', marginTop: 6 }}>
+            Pinch to zoom in on the head for finer dot placement{zoom.scale > 1 ? ` · ${zoom.scale.toFixed(1)}x` : ''}.
+          </Dim>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+            <View style={{ flex: 1 }}><Button title="Zoom in" kind="ghost" onPress={() => zoomStep(1.5)} /></View>
+            <View style={{ flex: 1 }}><Button title="Zoom out" kind="ghost" onPress={() => zoomStep(1 / 1.5)} disabled={zoom.scale <= 1} /></View>
+            <View style={{ flex: 1 }}><Button title="Reset zoom" kind="ghost" onPress={resetZoom} disabled={zoom.scale <= 1} /></View>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, justifyContent: 'center' }}>
             {SHORT.map((n, i) => (
@@ -145,7 +280,7 @@ export default function EstimateScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Button title="Clear dots" kind="ghost" onPress={() => setDots([null, null, null, null])} /></View>
-            {view.uri !== photo.uri ? <View style={{ flex: 1 }}><Button title="Whole photo" kind="ghost" onPress={() => { setView(photo); setAuto(null); setDots([null, null, null, null]); }} /></View> : null}
+            {view.uri !== photo.uri ? <View style={{ flex: 1 }}><Button title="Whole photo" kind="ghost" onPress={() => { setView(photo); setAuto(null); setDots([null, null, null, null]); resetZoom(); }} /></View> : null}
           </View>
         </Card>
       ) : null}
@@ -176,12 +311,12 @@ export default function EstimateScreen() {
   );
 }
 
-function Line({ a, b, color }: { a: Pt; b: Pt; color: string }) {
+function Line({ a, b, color, thickness = 3 }: { a: Pt; b: Pt; color: string; thickness?: number }) {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
   return (
     <View pointerEvents="none" style={{
-      position: 'absolute', left: (a.x + b.x) / 2 - len / 2, top: (a.y + b.y) / 2 - 1.5, width: len, height: 3,
+      position: 'absolute', left: (a.x + b.x) / 2 - len / 2, top: (a.y + b.y) / 2 - thickness / 2, width: len, height: thickness,
       backgroundColor: color, transform: [{ rotate: `${ang}rad` }],
     }} />
   );
