@@ -143,7 +143,7 @@ test('validatePack accepts only reviewed, complete packs', () => {
   const reviewed = { ...pack, reviewStatus: 'reviewed' as const };
   const expect = { state: 'TX', species: pack.species };
   assert.equal(validatePack(reviewed, expect), null);
-  assert.equal(validatePack(pack, expect), 'not reviewed yet');
+  assert.equal(validatePack({ ...pack, reviewStatus: 'draft' as const }, expect), 'not reviewed yet');
   assert.equal(validatePack({ ...reviewed, state: 'OK' }, expect), 'wrong state or species');
   assert.equal(validatePack({ ...reviewed, schema: 99 }, expect), 'needs a newer app version');
   assert.match(validatePack({ ...reviewed, counties: { '48001': pack.counties['48001'] } }, expect)!, /only 1 counties/);
