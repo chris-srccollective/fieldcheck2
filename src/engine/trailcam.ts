@@ -389,7 +389,7 @@ export interface MarksResult {
 const MARK_SCHEMA = (what: string) => ({
   type: 'object',
   additionalProperties: false,
-  description: `${what}. x and y are fractions of the image width and height (0 to 1, from the top-left corner). visible=false if you cannot see it.`,
+  description: `${what}. x and y are on a 0 to 1000 grid over the image (x: 0=left edge, 1000=right edge; y: 0=top, 1000=bottom). visible=false if you cannot see it.`,
   properties: { x: { type: 'number' }, y: { type: 'number' }, visible: { type: 'boolean' } },
   required: ['x', 'y', 'visible'],
 });
@@ -414,9 +414,9 @@ export const MARKS_JSON_SCHEMA = {
 
 export const MARKS_PROMPT = `This is a close-up of a buck's head from a hunter's photo in Texas.
 Place four marks on the image for a spread check:
-- the tip of each ear (ears up and out),
+- the outermost tip of each ear (the farthest point of the ear from the head, not the ear base),
 - the inside edge of each main beam where the inside spread between the antlers is widest.
-Coordinates are fractions of the image size (0 to 1) measured from the top-left corner. Be as precise as you can: the hunter will compare the two widths.
+Coordinates are on a 0 to 1000 grid over the image: x runs 0 at the left edge to 1000 at the right edge, y runs 0 at the top to 1000 at the bottom. Locate each feature first, then read its grid position. The two ear tips sit at roughly the same height on a head-on deer; if yours differ a lot, recheck them. Be as precise as you can: the hunter will compare the two widths.
 Also count the points on each antler (a point is at least 1 inch long; the beam tip and brow tines count). Give best estimates and set pointsConfidence.
 Reply with JSON in the required format.`;
 

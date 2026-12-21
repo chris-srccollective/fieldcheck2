@@ -174,6 +174,10 @@ test('marks: validated, rescaled, missing ones flagged', () => {
   assert.equal(m.antlerRight.visible, false);
   assert.equal(m.pointsRight, null);
   assert.equal(validateMarks(null), null);
+  // 0-1000 grid coordinates (what the marks prompt now asks for) rescale to fractions.
+  const g = validateMarks({ found: true, headOn: true, earsAlert: true, earTipLeft: { x: 310, y: 420, visible: true }, earTipRight: { x: 695, y: 430, visible: true }, antlerLeft: { x: 305, y: 260, visible: true }, antlerRight: { x: 685, y: 255, visible: true }, pointsLeft: 4, pointsRight: 4, pointsConfidence: 'estimated' })!;
+  assert.deepEqual(g.earTipLeft, { x: 0.31, y: 0.42, visible: true });
+  assert.deepEqual(g.antlerRight, { x: 0.685, y: 0.255, visible: true });
 });
 test('nearest dot grabs within reach only', () => {
   const dots = [{ x: 10, y: 10 }, null, { x: 100, y: 100 }, null];
