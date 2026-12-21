@@ -48,6 +48,21 @@ test('unreadable model output and upstream errors', async () => {
   assert.equal((await handle(post({ image: img }), env, busy as typeof fetch)).status, 503);
 });
 
+test('salvages fenced JSON and retries an unreadable reply once', async () => {
+  const good = { imageQuality: 'good', empty: true, animals: [], notes: '' };
+  const fenced = await handle(post({ image: img }), env, claudeReply('```json\n' + JSON.stringify(good) + '\n```') as typeof fetch);
+  assert.equal(fenced.status, 200);
+  let calls = 0;
+  const flaky = async () => {
+    calls++;
+    const text = calls === 1 ? '{"imageQuality":"good","anim' : JSON.stringify(good);
+    return new Response(JSON.stringify({ model: 'm', stop_reason: calls === 1 ? 'max_tokens' : 'end_turn', content: [{ type: 'text', text }] }));
+  };
+  const retried = await handle(post({ image: img }), env, flaky as typeof fetch);
+  assert.equal(retried.status, 200);
+  assert.equal(calls, 2);
+});
+
 test("passes Anthropic's reason through", async () => {
   const lowCredit = async () => new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }), { status: 400 });
   const res = await handle(post({ image: img }), env, lowCredit as typeof fetch);

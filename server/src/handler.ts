@@ -15,6 +15,19 @@ export interface Env extends UsageEnv {
 }
 
 const MAX_IMAGE_BYTES = 4_500_000; // Claude's per-image limit is about 5 MB
+
+/** Model text -> JSON object, salvaging fenced or prose-wrapped JSON. Null if unusable. */
+export function parseModelJson(text: string): unknown {
+  const candidates = [text, text.replace(/```(?:json)?/gi, ''), text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)];
+  for (const c of candidates) {
+    if (!c || !c.includes('{')) continue;
+    try {
+      const v: unknown = JSON.parse(c);
+      if (v && typeof v === 'object') return v;
+    } catch { /* try the next salvage */ }
+  }
+  return null;
+}
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -55,7 +68,9 @@ export async function handle(req: Request, env: Env, fetchImpl: typeof fetch = f
   }
   const apiReq = {
     model: (mode !== 'overview' && env.MODEL_DETAIL) || env.MODEL || 'claude-sonnet-5-5',
-    max_tokens: 1024,
+    // Headroom: on models that think before answering, a tight cap truncates the
+    // JSON mid-object and the whole reply comes back unreadable.
+    max_tokens: 4096,
     system: m.prompt,
     // Structured outputs: the reply is JSON matching the schema, on every current model.
     output_config: { format: { type: 'json_schema', schema: m.schema } },
@@ -69,29 +84,36 @@ export async function handle(req: Request, env: Env, fetchImpl: typeof fetch = f
   };
 
   const started = Date.now();
-  let r: Response;
-  try {
-    r = await fetchImpl('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(apiReq),
-    });
-  } catch {
-    return json({ error: 'analysis service unreachable' }, 502);
-  }
-  if (!r.ok) {
-    // Pass Anthropic's own explanation through (e.g. "Your credit balance is too low"):
-    // it names the fix and holds nothing secret. Also log it for `npx wrangler tail`.
-    let reason = '';
-    try { reason = String(((await r.json()) as { error?: { message?: string } }).error?.message ?? '').slice(0, 200); } catch { /* no body */ }
-    console.log(`Anthropic API ${r.status}: ${reason}`);
-    const status = r.status === 429 || r.status === 529 ? 503 : 502;
-    return json({ error: `analysis service error ${r.status}${reason ? `: ${reason}` : ''}` }, status);
-  }
-  const out = (await r.json()) as { content?: { type: string; text?: string }[]; model?: string };
-  const text = out.content?.find((c) => c.type === 'text')?.text ?? '';
+  // One retry when the model answers 200 but the text is not usable JSON
+  // (truncated, empty, or prose) — that failure is usually transient.
+  let out: { content?: { type: string; text?: string }[]; model?: string; stop_reason?: string } = {};
   let parsed: unknown = null;
-  try { parsed = JSON.parse(text); } catch { /* handled below */ }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r: Response;
+    try {
+      r = await fetchImpl('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify(apiReq),
+      });
+    } catch {
+      return json({ error: 'analysis service unreachable' }, 502);
+    }
+    if (!r.ok) {
+      // Pass Anthropic's own explanation through (e.g. "Your credit balance is too low"):
+      // it names the fix and holds nothing secret. Also log it for `npx wrangler tail`.
+      let reason = '';
+      try { reason = String(((await r.json()) as { error?: { message?: string } }).error?.message ?? '').slice(0, 200); } catch { /* no body */ }
+      console.log(`Anthropic API ${r.status}: ${reason}`);
+      const status = r.status === 429 || r.status === 529 ? 503 : 502;
+      return json({ error: `analysis service error ${r.status}${reason ? `: ${reason}` : ''}` }, status);
+    }
+    out = (await r.json()) as typeof out;
+    const text = (out.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('');
+    parsed = parseModelJson(text);
+    if (parsed) break;
+    console.log(`unreadable ${mode} reply (attempt ${attempt + 1}): stop_reason=${out.stop_reason ?? '?'} blocks=${(out.content ?? []).map((c) => c.type).join(',') || 'none'} text=${text.length} chars`);
+  }
   const ms = Date.now() - started;
   console.log(`${mode === 'overview' ? 'overview' : mode === 'detail' ? 'close-up' : 'spread marks'} in ${(ms / 1000).toFixed(1)}s with ${out.model ?? apiReq.model}, image ${Math.round((image.length * 3) / 4 / 1024)} KB`);
   if (mode === 'marks') {
