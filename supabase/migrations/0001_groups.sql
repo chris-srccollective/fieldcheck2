@@ -181,16 +181,16 @@ create or replace function public.generate_invite_code()
 returns text language plpgsql volatile security definer set search_path = public as $$
 declare
   alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  code text;
+  v_code text;
 begin
   loop
-    code := '';
+    v_code := '';
     for i in 1..8 loop
-      code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+      v_code := v_code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
     end loop;
-    exit when not exists (select 1 from public.invites where invites.code = code);
+    exit when not exists (select 1 from public.invites where invites.code = v_code);
   end loop;
-  return code;
+  return v_code;
 end;
 $$;
 
