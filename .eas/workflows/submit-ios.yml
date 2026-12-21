@@ -28,6 +28,10 @@ jobs:
   submit_ios:
     name: Submit to TestFlight
     needs: [build_ios]
-    type: testflight
+    # Plain submit job, not the testflight job: testflight with build_id requires a paid
+    # Expo plan. Submit uploads to App Store Connect, which distributes to TestFlight
+    # internal groups with auto-distribute enabled.
+    type: submit
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
