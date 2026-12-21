@@ -8,6 +8,7 @@ export const TAB_ICONS = {
   estimate: require('../../assets/ui/tab-spread.png'),
   trailcam: require('../../assets/ui/tab-cam.png'),
   log: require('../../assets/ui/tab-log.png'),
+  groups: require('../../assets/ui/tab-log.png'),
   rules: require('../../assets/ui/tab-rules.png'),
 } as const;
 

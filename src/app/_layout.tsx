@@ -41,6 +41,7 @@ export default function Layout() {
         <Tabs.Screen name="estimate" options={{ title: 'SPREAD AID', tabBarLabel: 'Spread', tabBarIcon: icon('estimate') }} />
         <Tabs.Screen name="trailcam" options={{ title: 'TRAIL CAM', tabBarLabel: 'Trail Cam', tabBarIcon: icon('trailcam') }} />
         <Tabs.Screen name="log" options={{ title: 'SCOUTING & HARVEST', tabBarLabel: 'Log', tabBarIcon: icon('log') }} />
+        <Tabs.Screen name="groups" options={{ title: 'GROUPS', tabBarLabel: 'Groups', tabBarIcon: icon('groups') }} />
         <Tabs.Screen name="rules" options={{ title: 'RULES & SOURCES', tabBarLabel: 'Rules', tabBarIcon: icon('rules') }} />
       </Tabs>
     </>
