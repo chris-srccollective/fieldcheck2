@@ -23,14 +23,14 @@ test('false legal is caught and fails readiness', () => {
     { file: 'a.jpg', truth: truthOf({ species: 'white-tailed deer', class: 'buck', points_left: '4', points_right: '4', spread_in: '11' }), result: res({}) },
     // measured 15" 8-point, correct
     { file: 'b.jpg', truth: truthOf({ species: 'white-tailed deer', class: 'buck', points_left: '4', points_right: '4', spread_in: '15' }), result: res({}) },
-    // angled: no spread call, not counted against accuracy
+    // angled: low-confidence estimate still counts as answered in the scorer
     { file: 'c.jpg', truth: truthOf({ species: 'white-tailed deer', class: 'buck', points_left: '4', points_right: '4', spread_in: '15' }), result: res({ headOn: false }) },
   ];
   const s = score(rows);
   assert.equal(s.metrics.falseLegal, 1);
   assert.deepEqual(s.metrics.falseLegalFiles, ['a.jpg']);
-  assert.equal(s.metrics.spreadAnsweredRate, 66.7);
-  assert.equal(s.metrics.spreadAccuracyWhenAnswered, 50);
+  assert.equal(s.metrics.spreadAnsweredRate, 100);
+  assert.equal(s.metrics.spreadAccuracyWhenAnswered, 66.7);
   assert.equal(s.ready, false);
 });
 

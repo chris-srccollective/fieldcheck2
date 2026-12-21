@@ -16,16 +16,19 @@ export interface TwoPassDeps {
 export const CLOSE_UP_MAX_SHARE = 0.5;
 
 export async function analyzeTwoPass(deps: TwoPassDeps): Promise<{ result: TrailcamResult; model: string }> {
-  const first = await deps.call('overview', await deps.overviewImage());
+  const overview = await deps.overviewImage();
+  const first = await deps.call('overview', overview);
   let result = validateResult(first.result);
   if (!result) throw new Error('The analysis came back unreadable.');
   let model = first.model ?? 'unknown';
 
   const buck = result.animals.some((a) => a.deer?.deerClass === 'buck' && a.deer.antlers !== 'none');
   const box = result.focusBox;
-  if (buck && box && box.width < CLOSE_UP_MAX_SHARE && result.imageQuality !== 'poor') {
+  // The detail model gets its say on every buck: a poor overview or a missing/large focus
+  // box no longer vetoes it. Without a usable box it re-reads the whole photo.
+  if (buck) {
     try {
-      const crop = await deps.cropImage(box);
+      const crop = box && box.width < CLOSE_UP_MAX_SHARE ? await deps.cropImage(box) : overview;
       if (crop) {
         const second = await deps.call('detail', crop);
         const merged = mergeDetail(result, validateDetail(second.detail));

@@ -24,6 +24,8 @@ export interface DeerDetail {
   pointsConfidence: 'counted' | 'estimated' | 'unclear';
   unbranchedAntler: TriState;
   spreadVsEars: SpreadVsEars;
+  /** How much to trust the spread estimate: angle/ears/quality downgrade it, never veto it. */
+  spreadConfidence: 'high' | 'medium' | 'low';
   headOn: boolean;
   earsAlert: boolean;
 }
@@ -71,11 +73,12 @@ const DEER_SCHEMA = {
     pointsRight: { type: ['integer', 'null'], description: "Points on the deer's right antler, 0 to 20. Best estimate; null only if that antler is not visible at all." },
     pointsConfidence: { type: 'string', enum: ['counted', 'estimated', 'unclear'], description: 'counted = you can see every point clearly; estimated = best guess with some tines hidden or blurry; unclear = antlers not visible.' },
     unbranchedAntler: { type: 'string', enum: ['yes', 'no', 'unsure'] },
-    spreadVsEars: { type: 'string', enum: [...SPREAD_VS_EARS] },
+    spreadVsEars: { type: 'string', enum: [...SPREAD_VS_EARS], description: 'Best estimate whenever both antlers and both ears are visible, even if the head is angled or ears are not fully alert; unclear only if antlers or ears cannot be seen.' },
+    spreadConfidence: { type: 'string', enum: ['high', 'medium', 'low'], description: 'high = head-on, ears alert, clear photo; medium = slight angle or imperfect ears/light; low = strong angle, ears down, or poor photo. Still give the spreadVsEars estimate at low confidence.' },
     headOn: { type: 'boolean' },
     earsAlert: { type: 'boolean' },
   },
-  required: ['deerClass', 'antlers', 'pointsLeft', 'pointsRight', 'pointsConfidence', 'unbranchedAntler', 'spreadVsEars', 'headOn', 'earsAlert'],
+  required: ['deerClass', 'antlers', 'pointsLeft', 'pointsRight', 'pointsConfidence', 'unbranchedAntler', 'spreadVsEars', 'spreadConfidence', 'headOn', 'earsAlert'],
 } as const;
 
 const BOX_SCHEMA = {
@@ -126,8 +129,8 @@ export const DETAIL_JSON_SCHEMA = {
 const DEER_RULES = `Deer rules:
 - A point is a projection at least 1 inch long from a main beam or tine. The main beam tip counts as a point. Brow tines count.
 - Count each antler separately. Give your best count even when some tines are partly hidden, and set pointsConfidence to "estimated"; use "counted" only when you can see every point clearly. Use null for an antler only when it is not visible at all.
-- unbranchedAntler is "yes" only if at least one antler clearly has no more than one point (a spike side). "no" only if both antlers are clearly branched. Otherwise "unsure". Be strict here: this is used for legal checks.
-- spreadVsEars compares the widest inside spread of the antlers with the distance between the ear tips. Judge it only when the head faces the camera and the ears are up and out (alert); otherwise "unclear".
+- unbranchedAntler: give your best estimate. "yes" if at least one antler appears to have no more than one point (a spike side), "no" if both antlers appear branched. Use "unsure" only when an antler cannot be seen at all. The app labels confidence separately; do not withhold the estimate.
+- spreadVsEars compares the widest inside spread of the antlers with the distance between the ear tips. Always give your best estimate when both antlers and both ears are visible, even if the head is angled or the ears are not fully alert; use "unclear" only when antlers or ears cannot be seen. Set spreadConfidence to reflect angle, ear position, and photo quality instead of withholding the estimate.
 - deerClass "button buck" is a young male with small bumps and no visible antlers; if you cannot tell a doe from a button buck, use "unknown".`;
 
 export const ANALYSIS_PROMPT = `You are checking a trail-camera or field photo for hunters in Texas.
@@ -175,6 +178,7 @@ export function validateResult(raw: unknown): TrailcamResult | null {
         pointsConfidence: pick(d.pointsConfidence, ['counted', 'estimated', 'unclear'] as const, pts(d.pointsLeft) !== null && pts(d.pointsRight) !== null ? 'estimated' : 'unclear'),
         unbranchedAntler: pick(d.unbranchedAntler, ['yes', 'no', 'unsure'] as const, 'unsure'),
         spreadVsEars: pick(d.spreadVsEars, SPREAD_VS_EARS, 'unclear'),
+        spreadConfidence: pick(d.spreadConfidence, ['high', 'medium', 'low'] as const, d.headOn === true && d.earsAlert === true ? 'high' : d.headOn === true || d.earsAlert === true ? 'medium' : 'low'),
         headOn: d.headOn === true,
         earsAlert: d.earsAlert === true,
       };
@@ -223,7 +227,7 @@ export function validateDetail(raw: unknown): DetailResult | null {
  * overview keeps its say on head angle and ear position (judged on the whole deer).
  */
 export function mergeDetail(r: TrailcamResult, d: DetailResult | null): TrailcamResult {
-  if (!d || !d.found || !d.deer || d.imageQuality === 'poor') return r;
+  if (!d || !d.found || !d.deer) return r;
   const idx = r.animals.findIndex((a) => a.deer?.deerClass === 'buck');
   if (idx < 0) return r;
   const base = r.animals[idx].deer!;
@@ -235,9 +239,11 @@ export function mergeDetail(r: TrailcamResult, d: DetailResult | null): Trailcam
     pointsRight: det.pointsRight ?? base.pointsRight,
     pointsConfidence: det.pointsLeft !== null || det.pointsRight !== null ? det.pointsConfidence : base.pointsConfidence,
     unbranchedAntler: det.unbranchedAntler === 'unsure' ? base.unbranchedAntler : det.unbranchedAntler,
-    // Spread is a ratio of antler width to ear width: both views can judge it, so only a
-    // clear close-up answer replaces an unclear overview one.
-    spreadVsEars: base.spreadVsEars === 'unclear' ? det.spreadVsEars : base.spreadVsEars,
+    // The close-up sees the rack and ears bigger, so a clear close-up spread estimate wins;
+    // an unclear close-up keeps the overview estimate. Confidence follows the winning view,
+    // downgraded when the close-up itself was poor.
+    spreadVsEars: det.spreadVsEars === 'unclear' ? base.spreadVsEars : det.spreadVsEars,
+    spreadConfidence: det.spreadVsEars === 'unclear' ? base.spreadConfidence : d.imageQuality === 'poor' ? 'low' : det.spreadConfidence,
     headOn: base.headOn || det.headOn,
     earsAlert: base.earsAlert || det.earsAlert,
   };
@@ -289,15 +295,24 @@ export function mainDeer(r: TrailcamResult, label?: TrailcamLabel): { species: S
     pointsConfidence: label && ('pointsLeft' in label || 'pointsRight' in label) ? 'counted' : base?.pointsConfidence ?? 'unclear',
     unbranchedAntler: label?.unbranchedAntler ?? base?.unbranchedAntler ?? 'unsure',
     spreadVsEars: base?.spreadVsEars ?? 'unclear',
+    spreadConfidence: base?.spreadConfidence ?? (base?.headOn && base?.earsAlert ? 'high' : base?.headOn || base?.earsAlert ? 'medium' : 'low'),
     headOn: base?.headOn ?? false,
     earsAlert: base?.earsAlert ?? false,
   } : undefined;
   return { species, deer: d };
 }
 
-export function spreadCallOf(d: DeerDetail, quality: TrailcamResult['imageQuality']): SpreadCall {
-  if (quality === 'poor' || !d.headOn || !d.earsAlert) return 'cant_judge';
+export function spreadCallOf(d: DeerDetail, _quality?: TrailcamResult['imageQuality']): SpreadCall {
+  // Angle, ears, and photo quality set spreadConfidence; they no longer veto the estimate.
+  // Only a genuinely unseen spread is can't-judge.
   return d.spreadVsEars === 'wider' ? 'likely_13_plus' : d.spreadVsEars === 'narrower' ? 'likely_under_13' : d.spreadVsEars === 'about equal' ? 'too_close' : 'cant_judge';
+}
+
+/** Effective confidence after photo quality: a poor photo caps confidence at low. */
+export function spreadConfidenceOf(d: DeerDetail, quality: TrailcamResult['imageQuality']): 'high' | 'medium' | 'low' {
+  if (quality === 'poor') return 'low';
+  if (quality === 'fair' && d.spreadConfidence === 'high') return 'medium';
+  return d.spreadConfidence;
 }
 
 export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummary {
@@ -307,7 +322,7 @@ export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummar
   const others = r.animals.filter((a) => a.species !== m.species).map((a) => (a.count > 1 ? `${a.count} ${a.species}` : a.species));
   const lines: string[] = [];
   if (others.length) lines.push(`Also: ${others.join(', ')}`);
-  if (r.imageQuality === 'poor') lines.push('Photo too poor to judge antlers.');
+  if (r.imageQuality === 'poor') lines.push('Poor photo: antler estimates are low confidence.');
 
   const d = m.deer;
   const isBuck = !!d && d.deerClass === 'buck';
@@ -320,15 +335,19 @@ export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummar
   let spreadCall = spreadCallOf(d, r.imageQuality);
   if (label?.spread13 === 'yes') spreadCall = 'likely_13_plus';
   if (label?.spread13 === 'no') spreadCall = 'likely_under_13';
-  const unbranched: TriState = r.imageQuality === 'poor' && !label?.unbranchedAntler ? 'unsure' : d.unbranchedAntler;
+  const unbranched: TriState = d.unbranchedAntler;
 
   const spreadText = { likely_13_plus: 'spread likely 13"+', too_close: 'spread too close to call', likely_under_13: 'spread likely under 13"', cant_judge: "spread can't be judged from this angle" }[spreadCall];
-  lines.unshift(`${ptsText} · ${spreadText}`);
+  const conf = spreadConfidenceOf(d, r.imageQuality);
+  lines.unshift(`${ptsText} · ${spreadText}${spreadCall !== 'cant_judge' && conf !== 'high' ? ` (${conf} confidence estimate)` : ''}`);
   if (unbranched === 'yes') lines.push('At least one antler looks unbranched.');
 
+  // The estimate is always shown, but the legal line only moves on a medium/high-confidence
+  // estimate (or a person's correction): a low-confidence guess must not read as "may meet".
   let antlerRestriction: PhotoSummary['antlerRestriction'] = 'unclear';
-  if (unbranched === 'yes' || spreadCall === 'likely_13_plus') antlerRestriction = 'may_meet';
-  else if (unbranched === 'no' && spreadCall === 'likely_under_13') antlerRestriction = 'likely_not';
+  const legalConfident = conf !== 'low' || !!label?.spread13 || !!label?.unbranchedAntler;
+  if (legalConfident && (unbranched === 'yes' || spreadCall === 'likely_13_plus')) antlerRestriction = 'may_meet';
+  else if (legalConfident && unbranched === 'no' && spreadCall === 'likely_under_13') antlerRestriction = 'likely_not';
   lines.push({
     may_meet: 'Antler-restricted counties: may meet the restriction. Confirm in the field.',
     likely_not: 'Antler-restricted counties: likely NOT a legal buck.',

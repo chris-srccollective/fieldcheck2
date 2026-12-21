@@ -201,12 +201,13 @@ export default function EstimateScreen() {
   const placed = dots.filter(Boolean).length;
   const next = dots.findIndex((d) => !d);
   const px = (p: Pt): Pt => ({ x: p.x * (view?.w ?? 1), y: p.y * (view?.h ?? 1) });
-  const est = placed === 4 && view ? estimateSpread(px(dots[0]!), px(dots[1]!), px(dots[2]!), px(dots[3]!)) : null;
   const angled = auto && (!auto.headOn || !auto.earsAlert);
+  // Angled head / ears down widens the too-close band instead of discarding the estimate.
+  const est = placed === 4 && view ? estimateSpread(px(dots[0]!), px(dots[1]!), px(dots[2]!), px(dots[3]!), angled ? 0.18 : undefined) : null;
 
   function apply() {
     if (!est) return;
-    const call = angled ? 'unsure' : est.call === 'likely_13_plus' ? 'yes' : est.call === 'likely_under_13' ? 'no' : 'unsure';
+    const call = est.call === 'likely_13_plus' ? 'yes' : est.call === 'likely_under_13' ? 'no' : 'unsure';
     setSession({ spreadSuggestion: call });
     router.navigate('/');
   }
@@ -288,7 +289,7 @@ export default function EstimateScreen() {
       {auto ? (
         <Card>
           <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>{pointsText(auto)} <Text style={{ color: C.dim, fontWeight: '400' }}>(AI count)</Text></Text>
-          {angled ? <Text style={{ color: C.warn, marginTop: 6, fontSize: 15 }}>The AI thinks the head is turned or the ears are down, so the spread check is unreliable on this photo.</Text> : null}
+          {angled ? <Text style={{ color: C.warn, marginTop: 6, fontSize: 15 }}>The AI thinks the head is turned or the ears are down, so treat this as a low-confidence estimate. The too-close band is widened on angled photos.</Text> : null}
           <Dim style={{ marginTop: 6 }}>The dots were placed by AI. Check each one and drag it if it's off.</Dim>
         </Card>
       ) : null}
@@ -297,7 +298,7 @@ export default function EstimateScreen() {
         <Card style={{ borderColor: est.call === 'too_close' || angled ? C.warn : C.accent }}>
           <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }}>{est.text}</Text>
           <Dim style={{ marginTop: 6 }}>Rough visual aid only, not a measurement. If it is close, treat it as "Not sure".</Dim>
-          <Button title={angled ? 'Use on Check (as Not sure)' : 'Use on Check'} onPress={apply} />
+          <Button title={angled ? 'Use on Check (low-confidence estimate)' : 'Use on Check'} onPress={apply} />
         </Card>
       ) : null}
 

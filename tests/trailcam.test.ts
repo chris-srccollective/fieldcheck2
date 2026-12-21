@@ -29,12 +29,16 @@ test('head-on alert buck wider than ears: may meet AR', () => {
   assert.match(s.lines[0], /8 pts \(4\+4\)/);
 });
 
-test('angled head or poor photo never gives a spread call', () => {
-  assert.equal(summarize(validateResult(buck({ headOn: false }))!).spreadCall, 'cant_judge');
-  assert.equal(summarize(validateResult(buck({ earsAlert: false }))!).spreadCall, 'cant_judge');
+test('angled head or poor photo downgrades confidence, not the estimate', () => {
+  const angled = summarize(validateResult(buck({ headOn: false }))!);
+  assert.equal(angled.spreadCall, 'likely_13_plus');
+  assert.match(angled.lines[0], /confidence estimate/);
+  assert.equal(summarize(validateResult(buck({ earsAlert: false }))!).spreadCall, 'likely_13_plus');
   const poor = summarize(validateResult(buck({}, 'poor'))!);
-  assert.equal(poor.spreadCall, 'cant_judge');
-  assert.equal(poor.antlerRestriction, 'unclear');
+  assert.equal(poor.spreadCall, 'likely_13_plus');
+  assert.match(poor.lines[0], /low confidence/);
+  // Only a genuinely unseen spread is can't-judge.
+  assert.equal(summarize(validateResult(buck({ spreadVsEars: 'unclear' }))!).spreadCall, 'cant_judge');
 });
 
 test('small branched buck: likely not legal in AR counties', () => {
@@ -124,13 +128,17 @@ test('close-up fills in points but keeps the overview spread call', () => {
   assert.equal(d.unbranchedAntler, 'no');
 });
 
-test('a poor or empty close-up changes nothing', () => {
+test('a poor close-up still merges at low confidence; empty changes nothing', () => {
   const o = validateResult(overview({}))!;
-  assert.equal(mergeDetail(o, validateDetail({ ...detail({}), imageQuality: 'poor' })).closeUp, false);
+  const poor = mergeDetail(o, validateDetail({ ...detail({ spreadVsEars: 'narrower' }), imageQuality: 'poor' }));
+  assert.equal(poor.closeUp, true);
+  assert.equal(poor.animals[0].deer!.pointsLeft, 5);
+  assert.equal(poor.animals[0].deer!.spreadVsEars, 'narrower');
+  assert.equal(poor.animals[0].deer!.spreadConfidence, 'low');
   assert.equal(mergeDetail(o, validateDetail({ ...detail({}), found: false })).closeUp, false);
 });
 
-test('two-look flow: close-up only for bucks with a small head box', async () => {
+test('two-look flow: detail pass runs for every buck', async () => {
   const calls: string[] = [];
   const run = (ov: unknown) => analyzeTwoPass({
     overviewImage: async () => 'O', cropImage: async () => 'C',
@@ -141,9 +149,10 @@ test('two-look flow: close-up only for bucks with a small head box', async () =>
   assert.equal(a.result.animals[0].deer!.pointsLeft, 5);
   assert.equal(a.model, 'm1 + m2');
   calls.length = 0;
-  await run(overview({}, { x: 0.1, y: 0.1, width: 0.7, height: 0.7 }));   // head already fills the frame
-  await run({ ...overview({ deerClass: 'doe', antlers: 'none' }), focusBox: undefined }); // doe
-  assert.deepEqual(calls, ['overview', 'overview']);
+  await run(overview({}, { x: 0.1, y: 0.1, width: 0.7, height: 0.7 }));   // head fills frame: detail re-reads whole photo
+  await run({ ...overview({}), focusBox: undefined, imageQuality: 'poor' }); // no box, poor overview: detail still runs
+  await run({ ...overview({ deerClass: 'doe', antlers: 'none' }), focusBox: undefined }); // doe: no detail
+  assert.deepEqual(calls, ['overview', 'detail', 'overview', 'detail', 'overview']);
 });
 
 test('a failed close-up keeps the overview', async () => {

@@ -7,7 +7,7 @@ export const IS_SAMPLE = true;
 
 const deer = (o: Partial<NonNullable<TrailcamResult['animals'][0]['deer']>>) => ({
   deerClass: 'buck' as const, antlers: 'hard' as const, pointsLeft: 4, pointsRight: 4, pointsConfidence: 'counted' as const, unbranchedAntler: 'no' as const,
-  spreadVsEars: 'wider' as const, headOn: true, earsAlert: true, ...o,
+  spreadVsEars: 'wider' as const, spreadConfidence: 'high' as const, headOn: true, earsAlert: true, ...o,
 });
 const SAMPLES: TrailcamResult[] = [
   { imageQuality: 'good', empty: false, notes: '', animals: [{ species: 'white-tailed deer', count: 1, deer: deer({}) }] },
