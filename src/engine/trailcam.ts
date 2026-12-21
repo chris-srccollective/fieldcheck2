@@ -1,6 +1,7 @@
 // Trail-camera photo analysis: the result schema shared by the app and the server, a
 // validator that never trusts model output blindly, and a cautious summary. Pure TS.
 import type { TriState } from './types';
+import { photoScore, scoreText } from './score.ts';
 
 export const SPECIES = [
   'white-tailed deer', 'mule deer', 'axis deer', 'fallow deer', 'sika deer', 'elk', 'aoudad', 'blackbuck', 'nilgai',
@@ -340,6 +341,8 @@ export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummar
   const spreadText = { likely_13_plus: 'spread likely 13"+', too_close: 'spread too close to call', likely_under_13: 'spread likely under 13"', cant_judge: "spread can't be judged from this angle" }[spreadCall];
   const conf = spreadConfidenceOf(d, r.imageQuality);
   lines.unshift(`${ptsText} · ${spreadText}${spreadCall !== 'cant_judge' && conf !== 'high' ? ` (${conf} confidence estimate)` : ''}`);
+  const bs = photoScore(d);
+  if (bs) lines.splice(1, 0, scoreText(bs));
   if (unbranched === 'yes') lines.push('At least one antler looks unbranched.');
 
   // The estimate is always shown, but the legal line only moves on a medium/high-confidence

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Image, ScrollView, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Image, ScrollView, Text, TextInput, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { Button, Card, HeroCard, Dim, Disclaimer, H } from '../ui/components';
@@ -7,6 +7,8 @@ import { C } from '../ui/theme';
 import { estimateSpread, nearestDot, type Pt } from '../engine/spread';
 import { IDENTITY_ZOOM, boxToNorm, panZoom, pinchZoom, zoomAt, type Zoom } from '../engine/zoom';
 import { pointsText, type MarksResult } from '../engine/trailcam';
+import { brushlineScore, scoreText } from '../engine/score';
+import { weightFromGirth } from '../engine/weight';
 import { setSession } from '../state/session';
 import { usePack } from '../lib/packStore';
 import { autoMarkPhoto, IS_SAMPLE } from '../lib/trailcamClient';
@@ -289,6 +291,7 @@ export default function EstimateScreen() {
       {auto ? (
         <Card>
           <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>{pointsText(auto)} <Text style={{ color: C.dim, fontWeight: '400' }}>(AI count)</Text></Text>
+          {(() => { const sc = brushlineScore({ pointsLeft: auto.pointsLeft, pointsRight: auto.pointsRight, measuredSpreadIn: est ? est.ratio * 13 : null, confidence: angled ? 'low' : auto.pointsConfidence === 'counted' ? 'high' : 'medium', basis: 'photo' }); return sc ? <Text style={{ color: C.accent, fontSize: 16, fontWeight: '800', marginTop: 4 }}>{scoreText(sc)}</Text> : null; })()}
           {angled ? <Text style={{ color: C.warn, marginTop: 6, fontSize: 15 }}>The AI thinks the head is turned or the ears are down, so treat this as a low-confidence estimate. The too-close band is widened on angled photos.</Text> : null}
           <Dim style={{ marginTop: 6 }}>The dots were placed by AI. Check each one and drag it if it's off.</Dim>
         </Card>
@@ -302,6 +305,8 @@ export default function EstimateScreen() {
         </Card>
       ) : null}
 
+      <WeightCard />
+
       <Card>
         <H>Counting points</H>
         <Dim>{PACK.statewide.definitions.point}</Dim>
@@ -309,6 +314,27 @@ export default function EstimateScreen() {
       </Card>
       <Disclaimer />
     </ScrollView>
+  );
+}
+
+function WeightCard() {
+  const [girth, setGirth] = useState('');
+  const w = weightFromGirth(parseFloat(girth));
+  return (
+    <Card>
+      <H>Weight estimator</H>
+      <Dim>Wrap a tape around the chest just behind the front legs and enter the girth. Works for does and bucks. Northern-deer chart, so Texas deer may run a little lighter — treat it as a range.</Dim>
+      <TextInput
+        value={girth} onChangeText={setGirth} keyboardType="decimal-pad" placeholder="Chest girth (inches)"
+        placeholderTextColor={C.dim}
+        style={{ color: C.text, fontSize: 17, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 12, marginTop: 10 }}
+      />
+      {w ? (
+        <Text style={{ color: C.text, fontSize: 16, marginTop: 10, lineHeight: 23 }}>
+          Live weight about <Text style={{ fontWeight: '800' }}>{w.liveLb} lb</Text> ({w.lowLb}–{w.highLb}){'\n'} Field dressed about {w.dressedLb} lb · boneless meat about {w.edibleLb} lb
+        </Text>
+      ) : girth ? <Dim style={{ marginTop: 8 }}>Enter a girth between 20 and 48 inches.</Dim> : null}
+    </Card>
   );
 }
 

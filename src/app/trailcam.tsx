@@ -4,7 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { Button, Card, HeroCard, Chips, Dim, H, Label } from '../ui/components';
 import { C } from '../ui/theme';
-import { summarize, type DeerClass, type TrailcamLabel } from '../engine/trailcam';
+import { mainDeer, summarize, type DeerClass, type TrailcamLabel } from '../engine/trailcam';
+import { photoScore } from '../engine/score';
 import type { TriState } from '../engine/types';
 import { analyzerConfigured, fetchUsage, IS_SAMPLE, testConnection, type UsageInfo } from '../lib/trailcamClient';
 import { clearLimit, isAnalyzing, pumpQueue, queueLimit, subscribeQueue } from '../lib/trailcamQueue';
@@ -134,6 +135,35 @@ export default function TrailcamScreen() {
         {conn ? <Text style={{ color: conn.startsWith('Connected') ? C.ok : C.warn, marginTop: 6, fontSize: 15 }}>{conn}</Text> : null}
         <Dim style={{ marginTop: 8 }}>Photos are shrunk on your phone, then sent to Brushline's server and analyzed by Anthropic's Claude AI. Brushline does not keep them on the server. Photo checks are a guide only; confirm every buck in the field.</Dim>
       </HeroCard>
+
+      {(() => {
+        const board = rows
+          .map(({ p }) => {
+            if (!p.result) return null;
+            const m = mainDeer(p.result, p.label ?? undefined);
+            const sc = m?.deer ? photoScore(m.deer) : null;
+            return sc ? { p, sc } : null;
+          })
+          .filter((x): x is NonNullable<typeof x> => !!x)
+          .sort((a, b) => b.sc.score - a.sc.score)
+          .slice(0, 10);
+        return board.length ? (
+          <Card>
+            <H>Personal scoreboard</H>
+            <Dim>Your bucks ranked by Brushline Score, best first. Photo estimates with ranges; correct a photo to sharpen its score.</Dim>
+            {board.map(({ p, sc }, i) => (
+              <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                <Text style={{ color: C.accent, fontSize: 17, fontWeight: '800', width: 28 }}>#{i + 1}</Text>
+                <Image source={{ uri: p.photoUri }} style={{ width: 64, height: 48, borderRadius: 6, backgroundColor: C.cardHi }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>Brushline {sc.score} <Text style={{ color: C.dim, fontWeight: '400' }}>({sc.low}–{sc.high})</Text></Text>
+                  <Text style={{ color: C.dim, fontSize: 13 }}>{sc.label}</Text>
+                </View>
+              </View>
+            ))}
+          </Card>
+        ) : null;
+      })()}
 
       {photos.length ? (
         <>
