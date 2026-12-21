@@ -1,0 +1,26 @@
+name: Build Android APK
+
+# Push app code to main -> EAS builds an installable Android APK (preview profile,
+# internal distribution). Install link appears in the Expo dashboard build page.
+# Add [eas skip] to a commit message to push without shipping.
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'src/**'
+      - '!src/data/**'
+      - 'assets/**'
+      - 'app.json'
+      - 'app.config.js'
+      - 'eas.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'metro.config.js'
+
+jobs:
+  build_android:
+    name: Build Android app
+    type: build
+    params:
+      platform: android
+      profile: preview
