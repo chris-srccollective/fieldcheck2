@@ -11,6 +11,8 @@ import { useSession } from '../state/session';
 import { findUnit, fmtDate } from '../engine/rules';
 import { addEntry, bagStatus, deleteEntry, listEntries, loadSettings, persistPhoto, type EntryKind, type LogEntry } from '../db/store';
 import type { TriState } from '../engine/types';
+import { measuredScore } from '../engine/score';
+import { ShareToGroup, type SharePayload } from '../ui/ShareToGroup';
 
 const KINDS: { value: EntryKind; label: string }[] = [{ value: 'sighting', label: 'Sighting' }, { value: 'sign', label: 'Sign / rub / scrape' }, { value: 'harvest', label: 'Harvest' }];
 const TRI: { value: TriState; label: string }[] = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'unsure', label: 'Not sure' }];
@@ -29,6 +31,7 @@ export default function LogScreen() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<SharePayload | null>(null);
   // "Measure your buck"
   const [spreadIn, setSpreadIn] = useState('');
   const [ptsL, setPtsL] = useState('');
@@ -198,9 +201,32 @@ export default function LogScreen() {
             </Text>
           ) : null}
           {e.notes ? <Text style={{ color: C.text, marginTop: 6, fontSize: 15 }}>{e.notes}</Text> : null}
+          {e.kind === 'harvest' ? (
+            <Button title="Share to group" kind="ghost" onPress={() => {
+              const sc = e.deerKind === 'buck'
+                ? measuredScore(e.pointsLeft ?? null, e.pointsRight ?? null, e.measuredSpreadIn ?? null)
+                : null;
+              setSharing({
+                kind: 'harvest',
+                photoUri: e.photoUri,
+                deerClass: e.deerKind === 'buck' ? 'buck' : null,
+                pointsLeft: e.pointsLeft ?? null,
+                pointsRight: e.pointsRight ?? null,
+                spreadIn: e.measuredSpreadIn ?? null,
+                spreadSource: e.measuredSpreadIn ? 'tape' : null,
+                brushlineScore: sc?.score ?? null,
+                scoreConfidence: sc?.confidence ?? null,
+                countyName: e.countyName,
+                takenAt: `${e.date}T12:00:00.000Z`,
+                clientEntryId: `log:${e.id}`,
+                summary: `Harvest · ${e.deerKind ?? 'deer'} · ${fmtDate(e.date)}${sc ? ` · Brushline ${sc.score}` : ''}`,
+              });
+            }} />
+          ) : null}
           <Button title="Delete" kind="danger" onPress={() => remove(e)} />
         </Card>
       ))}
+      {sharing ? <ShareToGroup payload={sharing} onClose={() => setSharing(null)} /> : null}
     </ScrollView>
   );
 }

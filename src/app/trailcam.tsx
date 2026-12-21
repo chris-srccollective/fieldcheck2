@@ -6,6 +6,8 @@ import { Button, Card, HeroCard, Chips, Dim, H, Label } from '../ui/components';
 import { C } from '../ui/theme';
 import { mainDeer, summarize, type DeerClass, type TrailcamLabel } from '../engine/trailcam';
 import { photoScore } from '../engine/score';
+import { spreadInchesFromVsEars } from '../engine/groups';
+import { ShareToGroup, type SharePayload } from '../ui/ShareToGroup';
 import type { TriState } from '../engine/types';
 import { analyzerConfigured, fetchUsage, IS_SAMPLE, testConnection, type UsageInfo } from '../lib/trailcamClient';
 import { clearLimit, isAnalyzing, pumpQueue, queueLimit, subscribeQueue } from '../lib/trailcamQueue';
@@ -32,6 +34,7 @@ export default function TrailcamScreen() {
   const [conn, setConn] = useState<string | null>(null);
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const [limit, setLimit] = useState<string | null>(queueLimit());
+  const [sharing, setSharing] = useState<SharePayload | null>(null);
 
   const refresh = useCallback(() => { setPhotos(listTrailcam()); setLimit(queueLimit()); }, []);
   const loadUsage = useCallback(async () => {
@@ -192,12 +195,36 @@ export default function TrailcamScreen() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {p.status === 'error' ? <View style={{ flex: 1 }}><Button title="Retry" kind="ghost" onPress={() => { setTrailcamPending(p.id); refresh(); pumpQueue(); }} /></View> : null}
             {p.status === 'done' ? <View style={{ flex: 1 }}><Button title={editing === p.id ? 'Close' : 'Correct'} kind="ghost" onPress={() => setEditing(editing === p.id ? null : p.id)} /></View> : null}
+            {p.status === 'done' && s?.isBuck && p.result ? (
+              <View style={{ flex: 1 }}>
+                <Button title="Share to group" kind="ghost" onPress={() => {
+                  const m = mainDeer(p.result!, p.label ?? undefined);
+                  const d = m?.deer;
+                  const sc = d ? photoScore(d) : null;
+                  setSharing({
+                    kind: 'trailcam',
+                    photoUri: p.photoUri,
+                    deerClass: 'buck',
+                    pointsLeft: d?.pointsLeft ?? null,
+                    pointsRight: d?.pointsRight ?? null,
+                    spreadIn: spreadInchesFromVsEars(d?.spreadVsEars),
+                    spreadSource: 'photo',
+                    brushlineScore: sc?.score ?? null,
+                    scoreConfidence: sc?.confidence ?? null,
+                    takenAt: p.takenAt ? new Date(p.takenAt).toISOString() : null,
+                    clientEntryId: `trailcam:${p.id}`,
+                    summary: `${s.headline}${sc ? ` · Brushline ${sc.score} (${sc.low}–${sc.high})` : ''}`,
+                  });
+                }} />
+              </View>
+            ) : null}
             <View style={{ flex: 1 }}><Button title="Delete" kind="danger" onPress={() => { deleteTrailcam(p.id); if (editing === p.id) setEditing(null); refresh(); }} /></View>
           </View>
           {editing === p.id && s ? <Correction photo={p} onSaved={() => { setEditing(null); refresh(); }} /> : null}
         </Card>
       ))}
       {!photos.length ? <Dim>No photos yet. Tip: pick a week of photos from one camera to see who's using a stand.</Dim> : null}
+      {sharing ? <ShareToGroup payload={sharing} onClose={() => setSharing(null)} /> : null}
     </ScrollView>
   );
 }

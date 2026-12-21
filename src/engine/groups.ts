@@ -77,3 +77,73 @@ export function rankScoreboard<T extends ScoreboardEntry>(
   }
   return ranked;
 }
+
+/** Message texted to buddies with an invite code (share sheet / SMS). */
+export function inviteShareMessage(groupName: string, code: string): string {
+  return (
+    `Join "${groupName}" on Brushline — our private group for deer photos and the scoreboard.\n\n` +
+    `Invite code: ${formatInviteCode(code)}\n\n` +
+    `Open Brushline, go to the Groups tab, sign in, and enter the code under "Join with a code".`
+  );
+}
+
+/**
+ * Profiles start as "Hunter" (server default) or with whatever name the
+ * sign-in provider supplied. Prompt for a real display name when it's still
+ * the placeholder, so scoreboards don't fill up with Hunters.
+ */
+export function needsDisplayName(displayName: string | null | undefined): boolean {
+  const name = (displayName ?? '').trim();
+  return name.length === 0 || name.toLowerCase() === 'hunter';
+}
+
+export interface EntryScoreFields {
+  brushlineScore: number | null;
+  scoreConfidence: 'high' | 'medium' | 'low' | null;
+  pointsLeft: number | null;
+  pointsRight: number | null;
+  spreadIn: number | null;
+  weightLb: number | null;
+}
+
+/** One-line summary for feed/scoreboard rows, e.g. "Brushline 71 · 8 pts (4+4) · 15.0\" spread · low confidence". */
+export function entryScoreLine(e: EntryScoreFields): string {
+  const parts: string[] = [];
+  if (e.brushlineScore != null) parts.push(`Brushline ${Math.round(e.brushlineScore)}`);
+  if (e.pointsLeft != null && e.pointsRight != null) {
+    parts.push(`${e.pointsLeft + e.pointsRight} pts (${e.pointsLeft}+${e.pointsRight})`);
+  } else if (e.pointsLeft != null || e.pointsRight != null) {
+    parts.push(`${e.pointsLeft ?? e.pointsRight} pts one side`);
+  }
+  if (e.spreadIn != null) parts.push(`${e.spreadIn.toFixed(1)}" spread`);
+  if (e.weightLb != null) parts.push(`${Math.round(e.weightLb)} lb`);
+  if (e.brushlineScore != null && e.scoreConfidence) parts.push(`${e.scoreConfidence} confidence`);
+  return parts.join(' · ');
+}
+
+/** Short date for entry rows: "Dec 21, 2026". Empty string for bad input. */
+export function formatEntryDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** Approximate spread (inches) implied by a spread-vs-ears photo call. */
+export function spreadInchesFromVsEars(spreadVsEars: string | null | undefined): number | null {
+  switch (spreadVsEars) {
+    case 'narrower': return 11.5;
+    case 'about equal': return 13;
+    case 'wider': return 15;
+    default: return null;
+  }
+}
+
+/** UUID v4 from Math.random — uniqueness for storage paths, not a secret. */
+export function makeUuid(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}

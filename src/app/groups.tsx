@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { Button, Card, Chips, Dim, H, HeroCard, Label } from '../ui/components';
 import { C } from '../ui/theme';
-import { formatInviteCode, type GroupKind } from '../engine/groups';
+import { formatInviteCode, needsDisplayName, type GroupKind } from '../engine/groups';
 import {
   createGroup,
   getMyGroups,
+  getMyProfile,
   getSession,
   onAuthChange,
   redeemInvite,
@@ -15,6 +16,7 @@ import {
   signInWithGoogle,
   signOut,
   supabaseConfigured,
+  updateDisplayName,
   type GroupSummary,
 } from '../lib/groups';
 
@@ -36,6 +38,8 @@ export default function GroupsScreen() {
   const [kind, setKind] = useState<GroupKind>('casual');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [nameDraft, setNameDraft] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -44,9 +48,14 @@ export default function GroupsScreen() {
     const session = await getSession();
     setSignedIn(!!session);
     if (session) {
-      try { setGroups(await getMyGroups()); } catch (e) { setErr((e as Error).message); }
+      try {
+        const [mine, profile] = await Promise.all([getMyGroups(), getMyProfile()]);
+        setGroups(mine);
+        setDisplayName(profile.displayName);
+      } catch (e) { setErr((e as Error).message); }
     } else {
       setGroups([]);
+      setDisplayName(null);
     }
   }, []);
 
@@ -104,8 +113,10 @@ export default function GroupsScreen() {
         <Card>
           <H>Sign in</H>
           <Dim>An account is only needed for groups. The rest of Brushline stays account-free.</Dim>
-          <Button title="Sign in with Apple" disabled={busy}
-            onPress={() => void run(async () => { await signInWithApple(); return 'Signed in.'; })} />
+          {Platform.OS === 'ios' ? (
+            <Button title="Sign in with Apple" disabled={busy}
+              onPress={() => void run(async () => { await signInWithApple(); return 'Signed in.'; })} />
+          ) : null}
           <Button title="Sign in with Google" kind="ghost" disabled={busy}
             onPress={() => void run(async () => { await signInWithGoogle(); return 'Signed in.'; })} />
           <Label>Or email magic link</Label>
@@ -124,19 +135,46 @@ export default function GroupsScreen() {
 
       {signedIn ? (
         <>
+          {needsDisplayName(displayName) ? (
+            <Card style={{ borderColor: C.accent }}>
+              <H>Pick a display name</H>
+              <Dim>This is how your buddies see you on scoreboards. First name or a nickname is perfect.</Dim>
+              <TextInput
+                value={nameDraft} onChangeText={setNameDraft} placeholder="e.g. Chris"
+                placeholderTextColor={C.dim} maxLength={40} autoCapitalize="words" style={inputStyle}
+              />
+              <Button title="Save display name" disabled={busy || !nameDraft.trim()}
+                onPress={() => void run(async () => {
+                  await updateDisplayName(nameDraft);
+                  setNameDraft('');
+                  return 'Display name saved.';
+                })} />
+            </Card>
+          ) : null}
+
           <Card>
             <H>My groups</H>
             {groups.length === 0 ? (
               <Dim>No groups yet. Create one for your lease or contest, or join with an invite code.</Dim>
             ) : groups.map((g) => (
-              <View key={g.id} style={{ marginTop: 10 }}>
-                <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }}>{g.name}</Text>
+              <Pressable
+                key={g.id}
+                accessibilityRole="button"
+                disabled={g.status === 'pending'}
+                onPress={() => router.push(`/group/${g.id}`)}
+                style={({ pressed }) => ({
+                  marginTop: 10, paddingVertical: 6, opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }}>
+                  {g.name}{g.status === 'active' ? '  ›' : ''}
+                </Text>
                 <Dim>
                   {g.kind === 'tournament' ? 'Tournament' : 'Buddy group'}
                   {g.seasonLabel ? ` · ${g.seasonLabel}` : ''}
-                  {g.status === 'pending' ? ' · waiting on organizer approval' : ` · ${g.role}`}
+                  {g.status === 'pending' ? ' · waiting on organizer approval' : ` · ${g.role} · tap for feed & scoreboard`}
                 </Dim>
-              </View>
+              </Pressable>
             ))}
           </Card>
 

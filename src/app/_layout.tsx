@@ -5,7 +5,9 @@ import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F } from '../ui/theme';
 import { HeaderLogo, TabIcon, useBrandFonts, type TAB_ICONS } from '../ui/brand';
+import * as Linking from 'expo-linking';
 import { checkForPackUpdate, loadCachedPack } from '../lib/packStore';
+import { completeAuthFromUrl, isAuthCallbackUrl } from '../lib/groups';
 
 loadCachedPack();
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -19,6 +21,19 @@ export default function Layout() {
   // Leave room for the phone's own navigation or gesture bar (Android draws edge to edge).
   const bottom = useSafeAreaInsets().bottom;
   useEffect(() => { checkForPackUpdate(); }, []);
+  // Magic-link / OAuth redirects can arrive while the app is already open
+  // (not just as the launch URL the auth-callback route sees). Complete the
+  // session here too; completeAuthFromUrl dedupes single-use PKCE codes.
+  useEffect(() => {
+    const handle = (url: string | null) => {
+      if (url && isAuthCallbackUrl(url)) {
+        completeAuthFromUrl(url).catch(() => { /* route screen shows the error */ });
+      }
+    };
+    void Linking.getInitialURL().then(handle);
+    const sub = Linking.addEventListener('url', (e) => handle(e.url));
+    return () => sub.remove();
+  }, []);
   useEffect(() => { if (fontsReady) SplashScreen.hideAsync().catch(() => {}); }, [fontsReady]);
   if (!fontsReady) return null;
   return (
@@ -43,6 +58,8 @@ export default function Layout() {
         <Tabs.Screen name="log" options={{ title: 'SCOUTING & HARVEST', tabBarLabel: 'Log', tabBarIcon: icon('log') }} />
         <Tabs.Screen name="groups" options={{ title: 'GROUPS', tabBarLabel: 'Groups', tabBarIcon: icon('groups') }} />
         <Tabs.Screen name="rules" options={{ title: 'RULES & SOURCES', tabBarLabel: 'Rules', tabBarIcon: icon('rules') }} />
+        <Tabs.Screen name="group/[id]" options={{ title: 'GROUP', href: null }} />
+        <Tabs.Screen name="auth-callback" options={{ title: 'SIGN IN', href: null }} />
       </Tabs>
     </>
   );

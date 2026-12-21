@@ -28,6 +28,13 @@ export const supabase: SupabaseClient | null = supabaseConfigured
         ...(Platform.OS === 'web' ? {} : { storage: secureStoreAdapter }),
         autoRefreshToken: true,
         persistSession: true,
+        // PKCE: magic links and OAuth return a one-time `code` to
+        // brushline://auth-callback, exchanged for a session in
+        // completeAuthFromUrl() (src/lib/groups.ts). The code verifier is
+        // kept in the same SecureStore adapter, so the link must be opened
+        // on the device that requested it. That exact redirect URL must be
+        // allow-listed in Supabase: Authentication → URL Configuration.
+        flowType: 'pkce',
         // Native magic links return via the brushline:// scheme and are
         // exchanged explicitly; there is no URL bar to detect a session in.
         detectSessionInUrl: Platform.OS === 'web',

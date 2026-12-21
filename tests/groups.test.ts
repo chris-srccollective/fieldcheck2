@@ -2,10 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  entryScoreLine,
+  formatEntryDate,
   formatInviteCode,
+  inviteShareMessage,
   isValidInviteCode,
+  makeUuid,
+  needsDisplayName,
   normalizeInviteCode,
   rankScoreboard,
+  spreadInchesFromVsEars,
   type ScoreboardEntry,
 } from '../src/engine/groups.ts';
 
@@ -49,4 +55,54 @@ test('scoreboard ties share a rank; perUser off keeps every entry', () => {
 
   assert.equal(rankScoreboard(entries, { limit: 2 }).length, 2);
   assert.deepEqual(rankScoreboard([]), []);
+});
+
+
+test('invite share message carries the formatted code and join steps', () => {
+  const msg = inviteShareMessage("Rob's Lease", 'ab3def7h');
+  assert.match(msg, /Rob's Lease/);
+  assert.match(msg, /AB3D-EF7H/);
+  assert.match(msg, /Groups tab/);
+});
+
+test('display name prompt only for placeholder/empty names', () => {
+  assert.ok(needsDisplayName('Hunter'));
+  assert.ok(needsDisplayName(' hunter '));
+  assert.ok(needsDisplayName(''));
+  assert.ok(needsDisplayName(null));
+  assert.ok(!needsDisplayName('Chris'));
+  assert.ok(!needsDisplayName('Hunter J'));
+});
+
+test('entry score line summarizes what is known', () => {
+  assert.equal(
+    entryScoreLine({ brushlineScore: 71.4, scoreConfidence: 'low', pointsLeft: 4, pointsRight: 4, spreadIn: 15, weightLb: null }),
+    'Brushline 71 · 8 pts (4+4) · 15.0" spread · low confidence',
+  );
+  assert.equal(
+    entryScoreLine({ brushlineScore: null, scoreConfidence: null, pointsLeft: null, pointsRight: null, spreadIn: null, weightLb: 132.6 }),
+    '133 lb',
+  );
+  assert.equal(
+    entryScoreLine({ brushlineScore: null, scoreConfidence: null, pointsLeft: null, pointsRight: null, spreadIn: null, weightLb: null }),
+    '',
+  );
+});
+
+test('entry date formatting and spread category mapping', () => {
+  assert.equal(formatEntryDate('2026-12-21T12:00:00.000Z'), 'Dec 21, 2026');
+  assert.equal(formatEntryDate(null), '');
+  assert.equal(formatEntryDate('garbage'), '');
+  assert.equal(spreadInchesFromVsEars('wider'), 15);
+  assert.equal(spreadInchesFromVsEars('about equal'), 13);
+  assert.equal(spreadInchesFromVsEars('narrower'), 11.5);
+  assert.equal(spreadInchesFromVsEars('unclear'), null);
+  assert.equal(spreadInchesFromVsEars(null), null);
+});
+
+test('makeUuid produces v4-shaped unique ids', () => {
+  const a = makeUuid();
+  const b = makeUuid();
+  assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(a, b);
 });

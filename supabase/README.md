@@ -1,6 +1,6 @@
 # Brushline Groups — Supabase setup
 
-Phase 1 backend: schema + row-level security + private photo bucket for
+Backend: schema + row-level security + private photo bucket for
 buddy groups / tournaments (design: `docs/GROUPS.md`). The app runs fine
 without this configured — the Groups tab just shows a "coming soon" state
 until the two public env values below are set.
@@ -26,25 +26,33 @@ until the two public env values below are set.
    - (Alternative if you install the Supabase CLI later: `supabase link` then
      `supabase db push` — same file, no need for both.)
 
-3. **Enable sign-in providers** (Dashboard → **Authentication** → **Providers**)
-   - **Email**: on by default. This powers the magic-link sign-in already
-     wired in the app. Under **Authentication → URL Configuration**, add the
-     app redirect `brushline://` (and later the invite landing-page URL).
-   - **Apple**: enable it and fill in the Services ID / Team ID / Key ID /
-     private key from your Apple Developer account
-     (Certificates, Identifiers & Profiles → Identifiers → Services IDs).
+3. **Redirect URL** (Dashboard → **Authentication** → **URL Configuration**)
+   - Add exactly: `brushline://auth-callback`
+   - This is where magic links and Google sign-in return to the app
+     (Phase 2). Without it, Supabase falls back to the Site URL and sign-in
+     links will not open Brushline. The app uses PKCE, so a magic link only
+     completes on the phone that requested it.
+
+4. **Enable sign-in providers** (Dashboard → **Authentication** → **Providers**)
+   - **Email**: on by default. Powers magic-link sign-in.
+   - **Apple**: enable it. For the native in-app button, the important field
+     is **Authorized Client IDs** — it must include the app bundle ID
+     `com.srccollective.fieldcheck`. (Services ID / Team ID / Key ID /
+     private key are for web OAuth; fill them in too if you create a
+     Services ID, but native sign-in only needs the bundle ID listed.)
+     Also make sure the App ID in Apple Developer has the
+     **Sign in with Apple** capability enabled — EAS enables it from
+     `ios.usesAppleSignIn` in app.json when it manages credentials.
      Required by App Store Guideline 4.8 once Google sign-in is offered.
-     The native in-app Apple button is wired as a placeholder in Phase 1;
-     finishing it needs the `expo-apple-authentication` native module in a
-     later build — the provider can be enabled now so it's ready.
    - **Google**: enable it and paste the OAuth client ID/secret from Google
      Cloud Console (APIs & Services → Credentials → OAuth client, type Web;
-     add the Supabase callback URL shown on the provider page as an
-     authorized redirect URI).
+     add the Supabase callback URL shown on the provider page —
+     `https://<project-ref>.supabase.co/auth/v1/callback` — as an authorized
+     redirect URI in Google Cloud).
    - Email-only works for testing today; Apple + Google must both be live
      before App Store submission with groups enabled.
 
-4. **Get the two public values** (safe to share — they are designed to ship
+5. **Get the two public values** (safe to share — they are designed to ship
    in the app; row-level security is what protects the data)
    - Dashboard → **Project Settings** → **API** (newer dashboards:
      **Settings → API Keys**).
@@ -57,7 +65,7 @@ until the two public env values below are set.
      - `EXPO_PUBLIC_SUPABASE_ANON_KEY` = anon/publishable key
    - For local dev the same two names go in a local `.env` (never committed).
 
-5. **Sanity check after setup**
+6. **Sanity check after setup**
    - Dashboard → **Table Editor** should list: profiles, groups, memberships,
      invites, divisions, entries, reports, blocks.
    - Dashboard → **Storage** should show a **private** bucket `entry-photos`.

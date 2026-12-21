@@ -1,10 +1,11 @@
 {
   "name": "brushline",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "expo": "~58.1.4",
+    "expo-apple-authentication": "~58.0.3",
     "expo-constants": "~58.0.16",
     "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
@@ -31,6 +32,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "@types/topojson-client": "^3.1.5",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "linkedom": "^0.18.15",
     "sharp": "^0.35.6",
     "topojson-client": "^3.1.0",

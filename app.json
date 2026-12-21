@@ -3,7 +3,7 @@
     "name": "Brushline",
     "slug": "fieldcheck",
     "scheme": "brushline",
-    "version": "0.5.1",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -13,7 +13,8 @@
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.srccollective.fieldcheck",
@@ -62,7 +63,8 @@
           "backgroundColor": "#0E120F"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-apple-authentication"
     ],
     "extra": {
       "rulePackUrl": "",
