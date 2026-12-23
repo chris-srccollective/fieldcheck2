@@ -7,7 +7,8 @@ import { C } from '../ui/theme';
 import { estimateSpread, nearestDot, type Pt } from '../engine/spread';
 import { IDENTITY_ZOOM, boxToNorm, panZoom, pinchZoom, zoomAt, type Zoom } from '../engine/zoom';
 import { pointsText, type MarksResult } from '../engine/trailcam';
-import { brushlineScore, scoreText } from '../engine/score';
+import { scoreText } from '../engine/score';
+import { analyzeFromMarks, spreadEstimateText } from '../engine/analyze';
 import { weightFromGirth } from '../engine/weight';
 import { setSession } from '../state/session';
 import { usePack } from '../lib/packStore';
@@ -78,7 +79,7 @@ export default function EstimateScreen() {
       setDots([m.earTipLeft, m.earTipRight, m.antlerLeft, m.antlerRight].map((d) => (d.visible ? { x: d.x, y: d.y } : null)));
       if (!m.found) setErr('No antlered head found. Mark the dots by hand.');
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Auto-mark failed. Mark the dots by hand.');
+      setErr(e instanceof Error ? e.message : 'Analyze failed. Mark the dots by hand.');
     } finally {
       setBusy(false);
     }
@@ -219,7 +220,7 @@ export default function EstimateScreen() {
       <HeroCard>
         <H>Spread aid</H>
         <Dim>{PACK.statewide.definitions.spreadTip}</Dim>
-        <Dim style={{ marginTop: 6 }}>Works only on a head-on photo with the ears up. Angled heads, distance, brush and low light all throw it off.</Dim>
+        <Dim style={{ marginTop: 6 }}>Pick a photo and tap Analyze: it places the dots, estimates inside spread and points, and gives the Brushline Score. Works best head-on with the ears up — angled heads, distance, brush and low light all throw it off.</Dim>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button title="Take photo" onPress={() => pick(true)} /></View>
           <View style={{ flex: 1 }}><Button title="From library" kind="ghost" onPress={() => pick(false)} /></View>
@@ -228,9 +229,9 @@ export default function EstimateScreen() {
 
       {photo && view ? (
         <Card style={{ padding: 10 }}>
-          <Button title={busy ? 'Finding the head…' : auto ? 'Auto-mark again' : 'Auto-mark the dots'} onPress={runAuto} disabled={busy} />
+          <Button title={busy ? 'Analyzing…' : auto ? 'Analyze again' : 'Analyze'} onPress={runAuto} disabled={busy} />
           <Dim style={{ textAlign: 'center', marginTop: 4 }}>
-            {IS_SAMPLE ? 'Preview: auto-mark places SAMPLE dots. ' : 'Uses signal. '}Or tap the photo to place dots yourself.
+            {IS_SAMPLE ? 'Preview: Analyze places SAMPLE dots. ' : 'One tap: spread estimate, points, Brushline Score. Uses signal. '}Or tap the photo to place dots yourself.
           </Dim>
           {err ? <Text style={{ color: C.warn, marginTop: 8, textAlign: 'center' }}>{err}</Text> : null}
           <Text style={{ color: placed < 4 ? C.accent : C.ok, fontSize: 17, fontWeight: '800', marginVertical: 8, textAlign: 'center' }}>
@@ -288,14 +289,25 @@ export default function EstimateScreen() {
         </Card>
       ) : null}
 
-      {auto ? (
-        <Card>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>{pointsText(auto)} <Text style={{ color: C.dim, fontWeight: '400' }}>(AI count)</Text></Text>
-          {(() => { const sc = brushlineScore({ pointsLeft: auto.pointsLeft, pointsRight: auto.pointsRight, measuredSpreadIn: est ? est.ratio * 13 : null, confidence: angled ? 'low' : auto.pointsConfidence === 'counted' ? 'high' : 'medium', basis: 'photo' }); return sc ? <Text style={{ color: C.accent, fontSize: 16, fontWeight: '800', marginTop: 4 }}>{scoreText(sc)}</Text> : null; })()}
-          {angled ? <Text style={{ color: C.warn, marginTop: 6, fontSize: 15 }}>The AI thinks the head is turned or the ears are down, so treat this as a low-confidence estimate. The too-close band is widened on angled photos.</Text> : null}
-          <Dim style={{ marginTop: 6 }}>The dots were placed by AI. Check each one and drag it if it's off.</Dim>
-        </Card>
-      ) : null}
+      {auto ? (() => {
+        const r = analyzeFromMarks(auto, est);
+        return (
+          <Card style={{ borderColor: C.accentSoft }}>
+            <H>Analyze</H>
+            {r.score ? (
+              <Text style={{ color: C.accent, fontSize: 26, fontWeight: '900' }}>{scoreText(r.score)}</Text>
+            ) : null}
+            <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', marginTop: 6 }}>{spreadEstimateText(r)}</Text>
+            <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', marginTop: 4 }}>
+              {pointsText(auto)} <Text style={{ color: C.dim, fontWeight: '400' }}>(AI count)</Text>
+            </Text>
+            {angled ? <Text style={{ color: C.warn, marginTop: 6, fontSize: 15 }}>The AI thinks the head is turned or the ears are down, so treat this as a low-confidence estimate. The too-close band is widened on angled photos.</Text> : null}
+            <Dim style={{ marginTop: 6 }}>
+              Photo estimate, not a tape measurement. The dots were placed by AI — check each one and drag it if it's off; the numbers update as you move them.
+            </Dim>
+          </Card>
+        );
+      })() : null}
 
       {est ? (
         <Card style={{ borderColor: est.call === 'too_close' || angled ? C.warn : C.accent }}>

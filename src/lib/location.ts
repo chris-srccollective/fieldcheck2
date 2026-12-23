@@ -5,6 +5,15 @@ import { COUNTIES } from './pack';
 
 export interface Fix { lat: number; lon: number; accuracy: number | null; hit: CountyHit | null }
 
+/** Just the coordinates (Command Post weather); same one-shot approach as getFix. */
+export async function getCoords(): Promise<{ lat: number; lon: number }> {
+  const perm = await Location.requestForegroundPermissionsAsync();
+  if (perm.status !== 'granted') throw new Error('Location permission was not granted.');
+  let pos = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000, requiredAccuracy: 500 });
+  if (!pos) pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+  return { lat: pos.coords.latitude, lon: pos.coords.longitude };
+}
+
 export async function getFix(): Promise<Fix> {
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') throw new Error('Location permission was not granted. You can pick your county by hand.');

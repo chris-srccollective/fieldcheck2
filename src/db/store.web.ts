@@ -83,3 +83,15 @@ export function setTrailcamError(id: number, error: string) { upd(id, { status: 
 export function setTrailcamPending(id: number) { upd(id, { status: 'pending', error: null }); }
 export function setTrailcamLabel(id: number, label: TrailcamLabel | null) { upd(id, { label }); }
 export function deleteTrailcam(id: number) { tc = tc.filter((t) => t.id !== id && t.burstOf !== id); }
+
+// Command Post properties: memory only in the preview.
+export interface Property { id: number; name: string; lat: number; lon: number; createdAt: number }
+let props: Property[] = [];
+let propId = 1;
+export function addProperty(name: string, lat: number, lon: number): number {
+  const id = propId++;
+  props = [...props, { id, name, lat, lon, createdAt: Date.now() }];
+  return id;
+}
+export function listProperties(): Property[] { return [...props]; }
+export function deleteProperty(id: number) { props = props.filter((p) => p.id !== id); }

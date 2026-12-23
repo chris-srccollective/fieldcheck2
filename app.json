@@ -3,7 +3,7 @@
     "name": "Brushline",
     "slug": "fieldcheck",
     "scheme": "brushline",
-    "version": "0.6.4",
+    "version": "0.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -44,7 +44,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Brushline uses your location to find which county's hunting rules apply and to tag your scouting notes. It works without cell service."
+          "locationWhenInUsePermission": "Brushline uses your location for Command Post conditions where you are, to find which county's hunting rules apply, and to tag your scouting notes. Saved lease locations stay on your phone."
         }
       ],
       [

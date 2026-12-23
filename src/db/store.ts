@@ -47,6 +47,15 @@ export interface TrailcamPhoto {
   burstOf: number | null;
 }
 
+/** A saved deer lease / ranch for the Command Post. Coordinates never leave the phone. */
+export interface Property {
+  id: number;
+  name: string;
+  lat: number;
+  lon: number;
+  createdAt: number;
+}
+
 export interface Settings {
   weapon: Weapon;
   isYouth: boolean;
@@ -76,6 +85,13 @@ function getDb() {
       synced INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS properties (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      lat REAL NOT NULL,
+      lon REAL NOT NULL,
+      createdAt INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS trailcam (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       createdAt INTEGER NOT NULL,
@@ -200,4 +216,19 @@ export function deleteTrailcam(id: number) {
   const rows = getDb().getAllSync<{ id: number; photoUri: string }>('SELECT id, photoUri FROM trailcam WHERE id = ? OR burstOf = ?', id, id);
   for (const r of rows) { try { const f = new File(r.photoUri); if (f.exists) f.delete(); } catch {} }
   getDb().runSync('DELETE FROM trailcam WHERE id = ? OR burstOf = ?', id, id);
+}
+
+// ---------------- Command Post properties ----------------
+
+export function addProperty(name: string, lat: number, lon: number): number {
+  return getDb().runSync(
+    'INSERT INTO properties (name, lat, lon, createdAt) VALUES (?, ?, ?, ?)',
+    name, lat, lon, Date.now(),
+  ).lastInsertRowId;
+}
+export function listProperties(): Property[] {
+  return getDb().getAllSync<Property>('SELECT * FROM properties ORDER BY createdAt ASC');
+}
+export function deleteProperty(id: number) {
+  getDb().runSync('DELETE FROM properties WHERE id = ?', id);
 }

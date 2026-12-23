@@ -4,15 +4,18 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F } from '../ui/theme';
-import { HeaderLogo, TabIcon, useBrandFonts, type TAB_ICONS } from '../ui/brand';
+import { HeaderLogo, TabIcon, useBrandFonts, type TabIconName } from '../ui/brand';
 import * as Linking from 'expo-linking';
 import { checkForPackUpdate, loadCachedPack } from '../lib/packStore';
 import { completeAuthFromUrl, isAuthCallbackUrl } from '../lib/groups';
 
+// Command Post is the home screen (Rob's ask): first tab and first thing seen.
+export const unstable_settings = { initialRouteName: 'command' };
+
 loadCachedPack();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const icon = (name: keyof typeof TAB_ICONS) => ({ color, focused }: { color?: unknown; focused?: boolean }) => (
+const icon = (name: TabIconName) => ({ color, focused }: { color?: unknown; focused?: boolean }) => (
   <TabIcon name={name} color={String(color ?? C.dim)} focused={focused} />
 );
 
@@ -52,7 +55,8 @@ export default function Layout() {
           sceneStyle: { backgroundColor: C.bg },
         }}
       >
-        <Tabs.Screen name="index" options={{ title: 'Brushline', headerTitle: () => <HeaderLogo />, tabBarLabel: 'Check', tabBarIcon: icon('index') }} />
+        <Tabs.Screen name="command" options={{ title: 'COMMAND POST', headerTitle: () => <HeaderLogo />, tabBarLabel: 'Command', tabBarIcon: icon('command') }} />
+        <Tabs.Screen name="index" options={{ title: 'Brushline', tabBarLabel: 'Check', tabBarIcon: icon('index') }} />
         <Tabs.Screen name="estimate" options={{ title: 'SPREAD AID', tabBarLabel: 'Spread', tabBarIcon: icon('estimate') }} />
         <Tabs.Screen name="trailcam" options={{ title: 'TRAIL CAM', tabBarLabel: 'Trail Cam', tabBarIcon: icon('trailcam') }} />
         <Tabs.Screen name="log" options={{ title: 'SCOUTING & HARVEST', tabBarLabel: 'Log', tabBarIcon: icon('log') }} />

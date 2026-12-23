@@ -16,10 +16,32 @@ export const TOPO = require('../../assets/ui/topo.png');
 const LOGO = require('../../assets/ui/header-logo.png');
 const LOGO_RATIO = 388 / 70;
 
-export function TabIcon({ name, color, focused }: { name: keyof typeof TAB_ICONS; color: string; focused?: boolean }) {
+export type TabIconName = keyof typeof TAB_ICONS | 'command';
+
+/** Command Post compass, drawn in code — no binary asset to upload. */
+function CompassIcon({ color }: { color: string }) {
+  return (
+    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ transform: [{ rotate: '45deg' }], alignItems: 'center' }}>
+        <View style={{
+          width: 0, height: 0, borderLeftWidth: 4, borderRightWidth: 4, borderBottomWidth: 9,
+          borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: color,
+        }} />
+        <View style={{
+          width: 0, height: 0, borderLeftWidth: 4, borderRightWidth: 4, borderTopWidth: 9,
+          borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: color, opacity: 0.45,
+        }} />
+      </View>
+    </View>
+  );
+}
+
+export function TabIcon({ name, color, focused }: { name: TabIconName; color: string; focused?: boolean }) {
   return (
     <View style={{ alignItems: 'center' }}>
-      <Image source={TAB_ICONS[name]} style={{ width: 24, height: 24, tintColor: color }} />
+      {name === 'command'
+        ? <CompassIcon color={color} />
+        : <Image source={TAB_ICONS[name]} style={{ width: 24, height: 24, tintColor: color }} />}
       <View style={{ width: focused ? 18 : 0, height: 3, borderRadius: 2, backgroundColor: color, marginTop: 3 }} />
     </View>
   );
