@@ -38,7 +38,7 @@ const QA: [string, string][] = [
   ],
   [
     'Is my lease location shared?',
-    'No. Your saved leases and ranches stay on your phone — they’re never uploaded. A group entry shares only the photo and score details you tap Share on, and the county name is optional and off unless you turn it on. Exact locations are never shared.',
+    'No. Your saved leases and ranches stay on your phone — they’re never uploaded. When you search an address to place a pin, only the text you typed goes to the map lookup; the saved pin itself never leaves your phone. A group entry shares only the photo and score details you tap Share on, and the county name is optional and off unless you turn it on. Exact locations are never shared.',
   ],
   [
     'Why did my old scores change?',

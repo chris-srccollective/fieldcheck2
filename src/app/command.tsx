@@ -1,15 +1,18 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Button, Card, Dim, H, HeroCard, Label } from '../ui/components';
+import { Button, Card, Dim, H, HeroCard, Label, Chips } from '../ui/components';
+import { MapPinPicker } from '../ui/MapPinPicker';
 import { C, F } from '../ui/theme';
+import { fmtCoords, type GeoResult } from '../engine/geocode';
+import { searchPlaces } from '../lib/geocode';
 import {
   coordError, fmtAge, fmtLocalTime, fmtPressureInHg, fmtTempF, fmtTrend, fmtWind,
   moonPhase, pressureTrend, weatherCodeLabel, type MoonPhase,
 } from '../engine/conditions';
 import { getCoords } from '../lib/location';
 import { cachedConditions, fetchConditions, type ConditionsResult } from '../lib/weather';
-import { addProperty, deleteProperty, listProperties, type Property } from '../db/store';
+import { addProperty, deleteProperty, listProperties, updateProperty, type Property } from '../db/store';
 
 const inputStyle = {
   color: C.text, fontSize: 17, borderWidth: 1, borderColor: C.line,
@@ -101,6 +104,17 @@ export default function CommandPostScreen() {
   const [lonText, setLonText] = useState('');
   const [formErr, setFormErr] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
+  // Add/edit lease placement: search an address, drop a pin, GPS, or type coords.
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [placeMode, setPlaceMode] = useState<'search' | 'map' | 'coords'>('search');
+  const [picked, setPicked] = useState<{ lat: number; lon: number; label?: string } | null>(null);
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lon: number }>({ lat: 31.0, lon: -99.0 });
+  const [mapZoom, setMapZoom] = useState(6);
+  const [query, setQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<GeoResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [preview, setPreview] = useState<ConditionsResult | null>(null);
   const gpsRef = useRef<{ lat: number; lon: number } | null>(null);
 
   const loadOne = useCallback(async (key: string, lat: number, lon: number, force: boolean) => {
@@ -141,28 +155,89 @@ export default function CommandPostScreen() {
     setRefreshing(false);
   };
 
-  const useMyLocation = async () => {
+  const pick = useCallback((lat: number, lon: number, label?: string, zoom = 15) => {
+    setPicked({ lat, lon, label });
+    setMapCenter({ lat, lon });
+    setMapZoom(zoom);
+    setLatText(lat.toFixed(5));
+    setLonText(lon.toFixed(5));
+    setFormErr(null);
+  }, []);
+
+  // Conditions preview for the spot being placed, so a wrong pin is obvious
+  // before saving (wrong town = wrong temp/wind).
+  useEffect(() => {
+    if (!showForm || !picked) { setPreview(null); return; }
+    let live = true;
+    const cached = cachedConditions(picked.lat, picked.lon);
+    if (cached) setPreview(cached);
+    fetchConditions(picked.lat, picked.lon)
+      .then((res) => { if (live) setPreview(res); })
+      .catch(() => { if (live && !cached) setPreview(null); });
+    return () => { live = false; };
+  }, [showForm, picked]);
+
+  const applyMyLocation = async () => {
     setFormErr(null);
     try {
       const coords = gpsRef.current ?? (await getCoords());
       gpsRef.current = coords;
-      setLatText(coords.lat.toFixed(5));
-      setLonText(coords.lon.toFixed(5));
+      pick(coords.lat, coords.lon, 'Your current location');
     } catch {
-      setFormErr('Could not get your location. Type the coordinates in by hand instead.');
+      setFormErr('Could not get your location. Search an address or drop a pin instead.');
     }
   };
 
+  const runSearch = async () => {
+    if (query.trim().length < 3 || searching) return;
+    setSearching(true);
+    setSearched(false);
+    try {
+      setSearchResults(await searchPlaces(query));
+    } catch {
+      setSearchResults([]);
+    }
+    setSearching(false);
+    setSearched(true);
+  };
+
+  const openAddForm = () => {
+    setEditingId(null);
+    setName(''); setLatText(''); setLonText(''); setPicked(null);
+    setQuery(''); setSearchResults([]); setSearched(false); setFormErr(null);
+    setPlaceMode('search');
+    if (gpsRef.current) { setMapCenter(gpsRef.current); setMapZoom(12); }
+    setShowForm(true);
+  };
+
+  const openEditForm = (p: Property) => {
+    setEditingId(p.id);
+    setName(p.name);
+    setQuery(''); setSearchResults([]); setSearched(false); setFormErr(null);
+    setPlaceMode('map');
+    pick(p.lat, p.lon, p.name);
+    setShowForm(true);
+  };
+
+  const closeForm = () => { setShowForm(false); setEditingId(null); setFormErr(null); };
+
   const saveProperty = () => {
-    const lat = Number(latText);
-    const lon = Number(lonText);
     if (!name.trim()) { setFormErr('Give the lease a name first.'); return; }
-    if (!latText.trim() || !lonText.trim() || coordError(lat, lon)) {
-      setFormErr(coordError(lat, lon) ?? 'Enter latitude and longitude, or tap “Use my current location”.');
+    // Typed coordinates win in coords mode; otherwise the picked pin/search spot.
+    const lat = placeMode === 'coords' ? Number(latText) : picked?.lat;
+    const lon = placeMode === 'coords' ? Number(lonText) : picked?.lon;
+    if (lat == null || lon == null || (placeMode === 'coords' && (!latText.trim() || !lonText.trim())) || coordError(lat, lon)) {
+      setFormErr(
+        coordError(lat ?? NaN, lon ?? NaN) ??
+        'Pick a spot first — search an address, drop a pin, or use your current location.',
+      );
       return;
     }
-    const id = addProperty(name.trim(), lat, lon);
-    setName(''); setLatText(''); setLonText(''); setFormErr(null); setShowForm(false);
+    const id = editingId ?? addProperty(name.trim(), lat, lon);
+    if (editingId != null) updateProperty(editingId, name.trim(), lat, lon);
+    setName(''); setLatText(''); setLonText(''); setPicked(null);
+    setQuery(''); setSearchResults([]); setSearched(false);
+    closeForm();
     setProperties(listProperties());
     void loadOne(`p${id}`, lat, lon, true);
   };
@@ -235,7 +310,8 @@ export default function CommandPostScreen() {
                 ) : (
                   <Dim>{errors[key] ? 'No reading yet — pull to refresh when you have service.' : 'Loading conditions…'}</Dim>
                 )}
-                <Dim style={{ marginTop: 10 }}>{p.lat.toFixed(5)}, {p.lon.toFixed(5)}</Dim>
+                <Dim style={{ marginTop: 10 }}>{fmtCoords(p.lat, p.lon)}</Dim>
+                <Button title="Move pin / change location" kind="ghost" onPress={() => openEditForm(p)} />
                 <Button title="Refresh conditions" kind="ghost" onPress={() => void loadOne(key, p.lat, p.lon, true)} />
                 <Button title={`Delete ${p.name}`} kind="danger" onPress={() => removeProperty(p)} />
               </View>
@@ -246,23 +322,113 @@ export default function CommandPostScreen() {
 
       {showForm ? (
         <Card>
-          <H>Add a lease</H>
+          <H>{editingId != null ? 'Move lease pin' : 'Add a lease'}</H>
           <Label>Name</Label>
           <TextInput style={inputStyle} value={name} onChangeText={setName} placeholder="e.g. Robs Lease" placeholderTextColor={C.dim} />
-          <Button title="Use my current location" kind="ghost" onPress={() => void useMyLocation()} />
-          <Label>Latitude</Label>
-          <TextInput style={inputStyle} value={latText} onChangeText={setLatText} placeholder="30.57800" placeholderTextColor={C.dim} keyboardType="numbers-and-punctuation" />
-          <Label>Longitude</Label>
-          <TextInput style={inputStyle} value={lonText} onChangeText={setLonText} placeholder="-97.85300" placeholderTextColor={C.dim} keyboardType="numbers-and-punctuation" />
+          <Label>Where is it?</Label>
+          <Chips
+            options={[
+              { value: 'search', label: 'Search address' },
+              { value: 'map', label: 'Drop a pin' },
+              { value: 'coords', label: 'Coordinates' },
+            ]}
+            value={placeMode}
+            onChange={(v) => setPlaceMode(v)}
+          />
+
+          {placeMode === 'search' ? (
+            <View>
+              <TextInput
+                style={inputStyle}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Address, ranch road, or town — e.g. 1234 CR 210, Llano TX"
+                placeholderTextColor={C.dim}
+                returnKeyType="search"
+                onSubmitEditing={() => void runSearch()}
+              />
+              <Button title={searching ? 'Searching…' : 'Search'} kind="ghost" disabled={searching} onPress={() => void runSearch()} />
+              {searchResults.map((r, i) => (
+                <Pressable
+                  key={`${r.lat},${r.lon},${i}`}
+                  accessibilityRole="button"
+                  onPress={() => { pick(r.lat, r.lon, r.label); setPlaceMode('map'); }}
+                  style={{
+                    borderWidth: 1, borderColor: C.line, borderRadius: 10,
+                    padding: 12, marginTop: 8, backgroundColor: C.cardHi,
+                  }}
+                >
+                  <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>{r.label}</Text>
+                  {r.detail ? <Dim>{r.detail}</Dim> : null}
+                </Pressable>
+              ))}
+              {searched && searchResults.length === 0 ? (
+                <Dim style={{ marginTop: 8 }}>
+                  No match for that. Rural addresses can be spotty in map data — try the nearest
+                  town or road name, then fine-tune with the pin on the satellite map.
+                </Dim>
+              ) : null}
+              <Dim style={{ marginTop: 8 }}>
+                Searching sends what you typed to OpenStreetMap’s address lookup. The saved pin
+                stays on this phone.
+              </Dim>
+            </View>
+          ) : null}
+
+          {placeMode === 'map' ? (
+            <View style={{ marginTop: 8 }}>
+              <MapPinPicker
+                center={mapCenter}
+                zoom={mapZoom}
+                onPin={(lat, lon) => {
+                  setPicked({ lat, lon });
+                  setLatText(lat.toFixed(5));
+                  setLonText(lon.toFixed(5));
+                  setFormErr(null);
+                }}
+              />
+            </View>
+          ) : null}
+
+          {placeMode === 'coords' ? (
+            <View>
+              <Label>Latitude</Label>
+              <TextInput style={inputStyle} value={latText} onChangeText={setLatText} placeholder="30.57800" placeholderTextColor={C.dim} keyboardType="numbers-and-punctuation" />
+              <Label>Longitude</Label>
+              <TextInput style={inputStyle} value={lonText} onChangeText={setLonText} placeholder="-97.85300" placeholderTextColor={C.dim} keyboardType="numbers-and-punctuation" />
+            </View>
+          ) : null}
+
+          <Button title="Use my current location" kind="ghost" onPress={() => void applyMyLocation()} />
+
+          {picked && placeMode !== 'coords' ? (
+            <View style={{ marginTop: 10 }}>
+              <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>
+                📍 {picked.label ? `${picked.label} · ` : ''}{fmtCoords(picked.lat, picked.lon)}
+              </Text>
+              {preview ? (
+                <Dim>
+                  Conditions there now: {fmtTempF(preview.conditions.tempF)} ·{' '}
+                  {weatherCodeLabel(preview.conditions.weatherCode)} · wind{' '}
+                  {fmtWind(preview.conditions.windMph, preview.conditions.windDirDeg, preview.conditions.gustMph)} ·{' '}
+                  {fmtPressureInHg(preview.conditions.pressureHpa)}
+                </Dim>
+              ) : (
+                <Dim>Checking conditions at that spot…</Dim>
+              )}
+            </View>
+          ) : null}
+
           {formErr ? <Text style={{ color: C.block, marginTop: 10, fontSize: 15 }}>{formErr}</Text> : null}
-          <Button title="Save lease" onPress={saveProperty} />
-          <Button title="Cancel" kind="ghost" onPress={() => { setShowForm(false); setFormErr(null); }} />
+          <Button title={editingId != null ? 'Save new location' : 'Save lease'} onPress={saveProperty} />
+          <Button title="Cancel" kind="ghost" onPress={closeForm} />
           <Dim style={{ marginTop: 10 }}>
-            Coordinates stay on this phone. They are only sent to the weather service to look up conditions.
+            Saved lease pins stay on this phone. Coordinates are only sent to the weather
+            service to look up conditions.
           </Dim>
         </Card>
       ) : (
-        <Button title="+ Add a lease / ranch" onPress={() => setShowForm(true)} />
+        <Button title="+ Add a lease / ranch" onPress={openAddForm} />
       )}
     </ScrollView>
   );

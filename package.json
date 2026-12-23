@@ -1,6 +1,6 @@
 {
   "name": "brushline",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
@@ -25,7 +25,8 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
-    "react-native-web": "~0.21.4"
+    "react-native-web": "~0.21.4",
+    "react-native-webview": "14.0.1"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
@@ -50,7 +51,8 @@
     "build:counties": "node scripts/build-counties.mjs",
     "pack:build": "node scripts/tpwd/build-pack.mjs",
     "pack:approve": "node scripts/tpwd/approve.mjs",
-    "trailcam:eval": "node scripts/trailcam/eval.mjs"
+    "trailcam:eval": "node scripts/trailcam/eval.mjs",
+    "lint": "expo lint"
   },
   "private": true
 }

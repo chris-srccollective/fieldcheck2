@@ -95,3 +95,6 @@ export function addProperty(name: string, lat: number, lon: number): number {
 }
 export function listProperties(): Property[] { return [...props]; }
 export function deleteProperty(id: number) { props = props.filter((p) => p.id !== id); }
+export function updateProperty(id: number, name: string, lat: number, lon: number) {
+  props = props.map((p) => (p.id === id ? { ...p, name, lat, lon } : p));
+}

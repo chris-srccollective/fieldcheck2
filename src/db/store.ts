@@ -232,3 +232,6 @@ export function listProperties(): Property[] {
 export function deleteProperty(id: number) {
   getDb().runSync('DELETE FROM properties WHERE id = ?', id);
 }
+export function updateProperty(id: number, name: string, lat: number, lon: number) {
+  getDb().runSync('UPDATE properties SET name = ?, lat = ?, lon = ? WHERE id = ?', name, lat, lon, id);
+}
