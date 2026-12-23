@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Dim, Disclaimer, H, Label } from '../ui/components';
+import { ScoreHelpLink } from '../ui/ScoreHelpLink';
 import { C } from '../ui/theme';
 import { fmtDate, fmtRange } from '../engine/rules';
 import { checkForPackUpdate, usePackState } from '../lib/packStore';
@@ -37,6 +38,12 @@ export default function RulesScreen() {
         {status ? <Text style={{ color: C.info, marginTop: 8, fontSize: 15 }}>{status}</Text> : null}
         {lastCheck ? <Dim>Last checked {new Date(lastCheck).toLocaleString()}</Dim> : null}
         <Button title={checking ? 'Checking…' : 'Check for rule updates'} kind="ghost" onPress={() => checkForPackUpdate(true)} disabled={checking} />
+      </Card>
+
+      <Card>
+        <H>Scoring & privacy FAQ</H>
+        <Dim>What Class and Confidence mean, how to get a better score read from a photo, how group scoreboards rank, and what stays on your phone.</Dim>
+        <ScoreHelpLink label="Read the FAQ" />
       </Card>
 
       <Card>

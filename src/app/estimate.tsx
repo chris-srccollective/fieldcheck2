@@ -10,6 +10,7 @@ import { pointsText, type MarksResult } from '../engine/trailcam';
 import { scoreText } from '../engine/score';
 import { analyzeFromMarks, spreadEstimateText } from '../engine/analyze';
 import { weightFromGirth } from '../engine/weight';
+import { ScoreHelpLink } from '../ui/ScoreHelpLink';
 import { setSession } from '../state/session';
 import { usePack } from '../lib/packStore';
 import { autoMarkPhoto, IS_SAMPLE } from '../lib/trailcamClient';
@@ -220,7 +221,7 @@ export default function EstimateScreen() {
       <HeroCard>
         <H>Spread aid</H>
         <Dim>{PACK.statewide.definitions.spreadTip}</Dim>
-        <Dim style={{ marginTop: 6 }}>Pick a photo and tap Analyze: it places the dots, estimates inside spread and points, and gives the Brushline Score. Works best head-on with the ears up — angled heads, distance, brush and low light all throw it off.</Dim>
+        <Dim style={{ marginTop: 6 }}>Pick a photo and tap Analyze: it places the dots, estimates inside spread and points, and gives a Class Score (gross inches) plus a Confidence Score. Works best head-on with the ears up — angled heads, distance, brush and low light all throw it off.</Dim>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button title="Take photo" onPress={() => pick(true)} /></View>
           <View style={{ flex: 1 }}><Button title="From library" kind="ghost" onPress={() => pick(false)} /></View>
@@ -231,7 +232,7 @@ export default function EstimateScreen() {
         <Card style={{ padding: 10 }}>
           <Button title={busy ? 'Analyzing…' : auto ? 'Analyze again' : 'Analyze'} onPress={runAuto} disabled={busy} />
           <Dim style={{ textAlign: 'center', marginTop: 4 }}>
-            {IS_SAMPLE ? 'Preview: Analyze places SAMPLE dots. ' : 'One tap: spread estimate, points, Brushline Score. Uses signal. '}Or tap the photo to place dots yourself.
+            {IS_SAMPLE ? 'Preview: Analyze places SAMPLE dots. ' : 'One tap: spread estimate, points, Class + Confidence scores. Uses signal. '}Or tap the photo to place dots yourself.
           </Dim>
           {err ? <Text style={{ color: C.warn, marginTop: 8, textAlign: 'center' }}>{err}</Text> : null}
           <Text style={{ color: placed < 4 ? C.accent : C.ok, fontSize: 17, fontWeight: '800', marginVertical: 8, textAlign: 'center' }}>
@@ -302,6 +303,7 @@ export default function EstimateScreen() {
               {pointsText(auto)} <Text style={{ color: C.dim, fontWeight: '400' }}>(AI count)</Text>
             </Text>
             {angled ? <Text style={{ color: C.warn, marginTop: 6, fontSize: 15 }}>The AI thinks the head is turned or the ears are down, so treat this as a low-confidence estimate. The too-close band is widened on angled photos.</Text> : null}
+            <ScoreHelpLink />
             <Dim style={{ marginTop: 6 }}>
               Photo estimate, not a tape measurement. The dots were placed by AI — check each one and drag it if it's off; the numbers update as you move them.
             </Dim>

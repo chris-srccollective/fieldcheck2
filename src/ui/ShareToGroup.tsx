@@ -24,13 +24,15 @@ export interface SharePayload {
   spreadIn?: number | null;
   spreadSource?: 'photo' | 'tape' | 'dots' | null;
   brushlineScore?: number | null;
+  classScore?: number | null;
+  confidenceScore?: number | null;
   scoreConfidence?: 'high' | 'medium' | 'low' | null;
   /** Only sent if the hunter flips the county toggle on. Never lat/lon. */
   countyName?: string | null;
   takenAt?: string | null;
   /** Local id for dedupe, e.g. "trailcam:12" or "log:34". */
   clientEntryId: string;
-  /** Short description shown in the picker, e.g. "8-point buck · Brushline 71". */
+  /** Short description shown in the picker, e.g. "8-point buck · Class 114". */
   summary: string;
 }
 
@@ -84,6 +86,8 @@ export function ShareToGroup({ payload, onClose }: { payload: SharePayload; onCl
         spreadIn: payload.spreadIn ?? null,
         spreadSource: payload.spreadSource ?? null,
         brushlineScore: payload.brushlineScore ?? null,
+        classScore: payload.classScore ?? null,
+        confidenceScore: payload.confidenceScore ?? null,
         scoreConfidence: payload.scoreConfidence ?? null,
         countyName: shareCounty ? payload.countyName ?? null : null,
         takenAt: payload.takenAt ?? null,

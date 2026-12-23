@@ -76,8 +76,8 @@ test('display name prompt only for placeholder/empty names', () => {
 
 test('entry score line summarizes what is known', () => {
   assert.equal(
-    entryScoreLine({ brushlineScore: 71.4, scoreConfidence: 'low', pointsLeft: 4, pointsRight: 4, spreadIn: 15, weightLb: null }),
-    'Brushline 71 · 8 pts (4+4) · 15.0" spread · low confidence',
+    entryScoreLine({ brushlineScore: null, classScore: 114, confidenceScore: 55, scoreConfidence: 'low', pointsLeft: 4, pointsRight: 4, spreadIn: 15, weightLb: null }),
+    'Class 114 · Confidence 55% · 8 pts (4+4) · 15.0" spread',
   );
   assert.equal(
     entryScoreLine({ brushlineScore: null, scoreConfidence: null, pointsLeft: null, pointsRight: null, spreadIn: null, weightLb: 132.6 }),
@@ -86,6 +86,18 @@ test('entry score line summarizes what is known', () => {
   assert.equal(
     entryScoreLine({ brushlineScore: null, scoreConfidence: null, pointsLeft: null, pointsRight: null, spreadIn: null, weightLb: null }),
     '',
+  );
+});
+
+test('legacy entries rank and display by converted Class', () => {
+  const board = rankScoreboard([
+    { id: 'old', userId: 'amy', brushlineScore: 71, status: 'approved', submittedAt: '2026-12-01' },
+    { id: 'new', userId: 'bob', brushlineScore: null, classScore: 120, confidenceScore: 90, status: 'approved', submittedAt: '2026-12-02' },
+  ]);
+  assert.deepEqual(board.map((r) => r.entry.id), ['new', 'old']); // 120 beats converted 114
+  assert.match(
+    entryScoreLine({ brushlineScore: 71, scoreConfidence: 'low', pointsLeft: null, pointsRight: null, spreadIn: null, weightLb: null }),
+    /^Class 114 · Confidence 55%$/,
   );
 });
 

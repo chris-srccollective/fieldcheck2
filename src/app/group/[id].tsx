@@ -5,6 +5,7 @@ import { Alert, Image, Platform, Pressable, ScrollView, Share, Text, View } from
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Button, Card, Dim, H, HeroCard } from '../../ui/components';
 import { C } from '../../ui/theme';
+import { ScoreHelpLink } from '../../ui/ScoreHelpLink';
 import {
   entryScoreLine,
   formatEntryDate,
@@ -238,7 +239,8 @@ export default function GroupDetailScreen() {
             </View>
           </View>
         ))}
-        <Dim style={{ marginTop: 10 }}>Best entry per hunter counts. Photo scores are estimates — confidence is shown, never hidden.</Dim>
+        <Dim style={{ marginTop: 10 }}>Best entry per hunter counts, ranked by Class Score. Photo scores are estimates — confidence is shown, never hidden.</Dim>
+        <ScoreHelpLink />
       </Card>
 
       {isAdmin && pending.length ? (

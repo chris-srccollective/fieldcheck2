@@ -214,12 +214,13 @@ export default function LogScreen() {
                 pointsRight: e.pointsRight ?? null,
                 spreadIn: e.measuredSpreadIn ?? null,
                 spreadSource: e.measuredSpreadIn ? 'tape' : null,
-                brushlineScore: sc?.score ?? null,
+                classScore: sc?.classScore ?? null,
+                confidenceScore: sc?.confidencePct ?? null,
                 scoreConfidence: sc?.confidence ?? null,
                 countyName: e.countyName,
                 takenAt: `${e.date}T12:00:00.000Z`,
                 clientEntryId: `log:${e.id}`,
-                summary: `Harvest · ${e.deerKind ?? 'deer'} · ${fmtDate(e.date)}${sc ? ` · Brushline ${sc.score}` : ''}`,
+                summary: `Harvest · ${e.deerKind ?? 'deer'} · ${fmtDate(e.date)}${sc ? ` · Class ${sc.classScore} · Confidence ${sc.confidencePct}%` : ''}`,
               });
             }} />
           ) : null}

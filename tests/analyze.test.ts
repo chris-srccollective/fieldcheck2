@@ -18,7 +18,8 @@ test('analyze: head-on counted buck gets spread inches, points, score', () => {
   assert.ok(Math.abs(r.spreadLowIn! - 13.3) < 0.01);
   assert.ok(Math.abs(r.spreadHighIn! - 15.3) < 0.01);
   assert.equal(r.totalPoints, 8);
-  assert.ok(r.score && r.score.score > 0);
+  assert.ok(r.score && r.score.classScore >= 100 && r.score.classScore <= 130, String(r.score?.classScore));
+  assert.ok(r.score!.confidencePct >= 85, String(r.score!.confidencePct));
   assert.equal(r.score!.basis, 'photo');
   assert.match(spreadEstimateText(r), /~14\.3" inside spread \(est\. 13\.3–15\.3", high confidence\)/);
 });
@@ -27,7 +28,8 @@ test('analyze: angled head drops to low confidence with a wider spread range', (
   const r = analyzeFromMarks(marks({ headOn: false }), { ratio: 1.1, call: 'too_close', text: '' });
   assert.equal(r.confidence, 'low');
   assert.ok(r.spreadHighIn! - r.spreadLowIn! >= 7);
-  assert.ok(r.score!.high - r.score!.low >= 20);
+  assert.ok(r.score!.confidencePct <= 64, String(r.score!.confidencePct));
+  assert.ok(r.score!.high - r.score!.low >= 16);
 });
 
 test('analyze: estimated points are medium confidence; missing dots means no spread', () => {

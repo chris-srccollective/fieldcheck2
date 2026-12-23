@@ -8,6 +8,7 @@ import { mainDeer, summarize, type DeerClass, type TrailcamLabel } from '../engi
 import { photoScore } from '../engine/score';
 import { spreadInchesFromVsEars } from '../engine/groups';
 import { ShareToGroup, type SharePayload } from '../ui/ShareToGroup';
+import { ScoreHelpLink } from '../ui/ScoreHelpLink';
 import type { TriState } from '../engine/types';
 import { analyzerConfigured, fetchUsage, IS_SAMPLE, testConnection, type UsageInfo } from '../lib/trailcamClient';
 import { clearLimit, isAnalyzing, pumpQueue, queueLimit, subscribeQueue } from '../lib/trailcamQueue';
@@ -153,13 +154,14 @@ export default function TrailcamScreen() {
         return board.length ? (
           <Card>
             <H>Personal scoreboard</H>
-            <Dim>Your bucks ranked by Brushline Score, best first. Photo estimates with ranges; correct a photo to sharpen its score.</Dim>
+            <Dim>Your bucks ranked by Class Score (gross inches), best first. Confidence shows how much to trust each photo read; correct a photo to sharpen it.</Dim>
+            <ScoreHelpLink />
             {board.map(({ p, sc }, i) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
                 <Text style={{ color: C.accent, fontSize: 17, fontWeight: '800', width: 28 }}>#{i + 1}</Text>
                 <Image source={{ uri: p.photoUri }} style={{ width: 64, height: 48, borderRadius: 6, backgroundColor: C.cardHi }} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>Brushline {sc.score} <Text style={{ color: C.dim, fontWeight: '400' }}>({sc.low}–{sc.high})</Text></Text>
+                  <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>Class {sc.classScore} <Text style={{ color: C.dim, fontWeight: '400' }}>· Confidence {sc.confidencePct}% ({sc.low}–{sc.high})</Text></Text>
                   <Text style={{ color: C.dim, fontSize: 13 }}>{sc.label}</Text>
                 </View>
               </View>
@@ -209,11 +211,12 @@ export default function TrailcamScreen() {
                     pointsRight: d?.pointsRight ?? null,
                     spreadIn: spreadInchesFromVsEars(d?.spreadVsEars),
                     spreadSource: 'photo',
-                    brushlineScore: sc?.score ?? null,
+                    classScore: sc?.classScore ?? null,
+                    confidenceScore: sc?.confidencePct ?? null,
                     scoreConfidence: sc?.confidence ?? null,
                     takenAt: p.takenAt ? new Date(p.takenAt).toISOString() : null,
                     clientEntryId: `trailcam:${p.id}`,
-                    summary: `${s.headline}${sc ? ` · Brushline ${sc.score} (${sc.low}–${sc.high})` : ''}`,
+                    summary: `${s.headline}${sc ? ` · Class ${sc.classScore} · Confidence ${sc.confidencePct}%` : ''}`,
                   });
                 }} />
               </View>

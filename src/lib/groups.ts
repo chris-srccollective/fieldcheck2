@@ -67,7 +67,10 @@ export interface GroupEntry {
   spreadIn: number | null;
   weightLb: number | null;
   brushlineScore: number | null;
+  classScore: number | null;
+  confidenceScore: number | null;
   scoreConfidence: 'high' | 'medium' | 'low' | null;
+  scoreVersion: number;
   countyName: string | null;
   takenAt: string | null;
   submittedAt: string;
@@ -87,6 +90,8 @@ export interface ShareEntryInput {
   weightLb?: number | null;
   weightSource?: 'scale' | 'girth' | 'photo' | null;
   brushlineScore?: number | null;
+  classScore?: number | null;
+  confidenceScore?: number | null;
   scoreConfidence?: 'high' | 'medium' | 'low' | null;
   countyName?: string | null; // opt-in only; never lat/lon
   takenAt?: string | null;
@@ -378,7 +383,7 @@ export async function getGroupEntries(groupId: string, divisionId?: string): Pro
   await requireUser();
   let query = sb
     .from('entries')
-    .select('id, group_id, division_id, user_id, kind, photo_path, deer_class, points_left, points_right, spread_in, weight_lb, brushline_score, score_confidence, county_name, taken_at, submitted_at, status, profiles!entries_user_id_fkey (display_name)')
+    .select('id, group_id, division_id, user_id, kind, photo_path, deer_class, points_left, points_right, spread_in, weight_lb, brushline_score, class_score, confidence_score, score_confidence, score_version, county_name, taken_at, submitted_at, status, profiles!entries_user_id_fkey (display_name)')
     .eq('group_id', groupId)
     .order('submitted_at', { ascending: false });
   if (divisionId) query = query.eq('division_id', divisionId);
@@ -399,6 +404,9 @@ export async function getGroupEntries(groupId: string, divisionId?: string): Pro
     spreadIn: r.spread_in == null ? null : Number(r.spread_in),
     weightLb: r.weight_lb == null ? null : Number(r.weight_lb),
     brushlineScore: r.brushline_score == null ? null : Number(r.brushline_score),
+    classScore: r.class_score == null ? null : Number(r.class_score),
+    confidenceScore: r.confidence_score == null ? null : Number(r.confidence_score),
+    scoreVersion: r.score_version == null ? 1 : Number(r.score_version),
     scoreConfidence: (r.score_confidence as GroupEntry['scoreConfidence']) ?? null,
     countyName: (r.county_name as string | null) ?? null,
     takenAt: (r.taken_at as string | null) ?? null,
@@ -447,7 +455,10 @@ export async function shareEntry(input: ShareEntryInput): Promise<GroupEntry> {
       weight_lb: input.weightLb ?? null,
       weight_source: input.weightSource ?? null,
       brushline_score: input.brushlineScore ?? null,
+      class_score: input.classScore ?? null,
+      confidence_score: input.confidenceScore ?? null,
       score_confidence: input.scoreConfidence ?? null,
+      score_version: input.classScore != null ? 2 : 1,
       county_name: input.countyName ?? null,
       taken_at: input.takenAt ?? null,
       client_entry_id: input.clientEntryId ?? null,

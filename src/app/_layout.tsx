@@ -64,6 +64,7 @@ export default function Layout() {
         <Tabs.Screen name="rules" options={{ title: 'RULES & SOURCES', tabBarLabel: 'Rules', tabBarIcon: icon('rules') }} />
         <Tabs.Screen name="group/[id]" options={{ title: 'GROUP', href: null }} />
         <Tabs.Screen name="auth-callback" options={{ title: 'SIGN IN', href: null }} />
+        <Tabs.Screen name="faq" options={{ title: 'HOW SCORING WORKS', href: null }} />
       </Tabs>
     </>
   );

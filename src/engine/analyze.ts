@@ -1,6 +1,6 @@
 // One-tap Analyze result: turns auto-mark dots + the ear-ratio spread estimate
 // into the three numbers a hunter asks for — estimated inside spread, point
-// count, Brushline Score. Photo estimates only, always labeled with confidence;
+// count, Class + Confidence scores. Photo estimates only, always labeled with confidence;
 // nothing here is a tape measurement.
 import { brushlineScore, type BrushlineScore } from './score.ts';
 import type { SpreadEstimate } from './spread';
@@ -48,6 +48,8 @@ export function analyzeFromMarks(marks: MarksResult, est: SpreadEstimate | null)
       pointsLeft, pointsRight,
       measuredSpreadIn: spreadIn,
       confidence, basis: 'photo',
+      headOn: marks.headOn, earsAlert: marks.earsAlert,
+      pointsConfidence: marks.pointsConfidence,
     }),
   };
 }

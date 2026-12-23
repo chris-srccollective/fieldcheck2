@@ -15,7 +15,7 @@ buddy group and a paid big-buck contest differ only in configuration flags:
 | Join approval | invite = in | invite + organizer approval, or open entry |
 | Entry approval | auto-approved | organizer approves each entry |
 | Divisions/categories | one default ("all deer") | buck / doe / youth / bow / measured-only etc. |
-| Scoring | Brushline Score, photo or measured | per division, often measured-only for money |
+| Scoring | Brushline Class + Confidence, photo or measured | per division, often measured-only for money |
 | Season | rolling / calendar year | fixed window, then archived with winners |
 | Entry fee | none | handled outside app in v1 (see Legal) |
 
@@ -66,7 +66,10 @@ entries         (id uuid PK, group_id, division_id, user_id,
                  points_left int null, points_right int null,
                  spread_in numeric null, spread_source 'photo'|'tape'|'dots',
                  weight_lb numeric null, weight_source 'scale'|'girth'|'photo',
-                 brushline_score numeric null, score_confidence 'high'|'medium'|'low',
+                 brushline_score numeric null,  -- legacy v1 0-100 grade
+                 class_score numeric null,      -- v2 gross inches
+                 confidence_score int null,     -- v2 0-100%
+                 score_confidence 'high'|'medium'|'low',
                  score_version int,                  -- formula version, for re-scoring
                  county_name text null,              -- opt-in, county only, never lat/lon
                  taken_at timestamptz null,          -- from EXIF if present
@@ -277,7 +280,7 @@ Because tournament is config, MVP includes the flags but only the simple UI:
   code + QR, join by link/code, member roster, leave/remove member.
 - Share entry from log harvest / trail cam / sighting (photo, score fields,
   county opt-in, attestation checkbox); group feed; entry detail.
-- Scoreboard per group ranked by Brushline Score (best entry per member),
+- Scoreboard per group ranked by Class Score (best entry per member, Confidence shown),
   with points/spread/weight columns shown; tournament groups additionally get
   divisions (create division, pick division on entry, per-division boards)
   and organizer entry approval queue.
@@ -300,7 +303,7 @@ deferred deep links, season cloning, Brush Map sharing, web app.
 | 4. Safety + ship | Report/block/filter, terms, privacy label, moderation queue, push notifications, TestFlight with Rob's group | 3–4 days |
 | Later | Reactions/comments, season clone, QR poster export, measured-score verification flow, R2 photo migration if egress grows, web scoreboard view for organizers | as needed |
 
-Total MVP ≈ 3–4 weeks of focused work. The score itself (Brushline Score
+Total MVP ≈ 3–4 weeks of focused work. The score itself (Brushline Class + Confidence, see docs/SCORING.md
 formula + personal scoreboard) is a prerequisite for entries to rank by, and
 can ship local-only first.
 

@@ -1,5 +1,6 @@
 // Pure helpers for Brushline groups: invite codes and scoreboard ranking.
 // No network, no Supabase types — unit-testable and shared by lib + UI.
+import { legacyConfidencePct, legacyScoreToClass } from './score.ts';
 
 export type GroupKind = 'casual' | 'tournament';
 export type MembershipStatus = 'active' | 'pending' | 'removed' | 'left';
@@ -32,8 +33,19 @@ export interface ScoreboardEntry {
   id: string;
   userId: string;
   status: EntryStatus;
+  /** Legacy score-version-1 grade (0-100); converted for display/ranking. */
   brushlineScore: number | null;
+  /** Class Score in gross inches (score version 2). */
+  classScore?: number | null;
+  /** Confidence Score 0-100% (score version 2). */
+  confidenceScore?: number | null;
   submittedAt?: string | null;
+}
+
+/** Effective Class Score: v2 value when present, else converted legacy grade. */
+export function effectiveClassScore(e: Pick<ScoreboardEntry, 'brushlineScore' | 'classScore'>): number | null {
+  if (e.classScore != null) return e.classScore;
+  return e.brushlineScore != null ? legacyScoreToClass(e.brushlineScore) : null;
 }
 
 export interface RankedEntry<T extends ScoreboardEntry> {
@@ -53,9 +65,9 @@ export function rankScoreboard<T extends ScoreboardEntry>(
 ): RankedEntry<T>[] {
   const perUser = opts.perUser ?? true;
   const eligible = entries
-    .filter((e) => e.status === 'approved' && e.brushlineScore != null)
+    .filter((e) => e.status === 'approved' && effectiveClassScore(e) != null)
     .sort((a, b) => {
-      const byScore = (b.brushlineScore as number) - (a.brushlineScore as number);
+      const byScore = (effectiveClassScore(b) as number) - (effectiveClassScore(a) as number);
       if (byScore !== 0) return byScore;
       return (a.submittedAt ?? '').localeCompare(b.submittedAt ?? '');
     });
@@ -69,7 +81,7 @@ export function rankScoreboard<T extends ScoreboardEntry>(
     }
     const prev = ranked[ranked.length - 1];
     const rank =
-      prev && prev.entry.brushlineScore === entry.brushlineScore
+      prev && effectiveClassScore(prev.entry) === effectiveClassScore(entry)
         ? prev.rank
         : ranked.length + 1;
     ranked.push({ entry, rank });
@@ -99,6 +111,8 @@ export function needsDisplayName(displayName: string | null | undefined): boolea
 
 export interface EntryScoreFields {
   brushlineScore: number | null;
+  classScore?: number | null;
+  confidenceScore?: number | null;
   scoreConfidence: 'high' | 'medium' | 'low' | null;
   pointsLeft: number | null;
   pointsRight: number | null;
@@ -106,10 +120,13 @@ export interface EntryScoreFields {
   weightLb: number | null;
 }
 
-/** One-line summary for feed/scoreboard rows, e.g. "Brushline 71 · 8 pts (4+4) · 15.0\" spread · low confidence". */
+/** One-line summary for feed/scoreboard rows, e.g. "Class 114 · Confidence 55% · 8 pts (4+4) · 15.0\" spread". */
 export function entryScoreLine(e: EntryScoreFields): string {
   const parts: string[] = [];
-  if (e.brushlineScore != null) parts.push(`Brushline ${Math.round(e.brushlineScore)}`);
+  const cls = effectiveClassScore(e);
+  const confPct = e.confidenceScore ?? legacyConfidencePct(e.scoreConfidence);
+  if (cls != null) parts.push(`Class ${Math.round(cls)}`);
+  if (cls != null && confPct != null) parts.push(`Confidence ${Math.round(confPct)}%`);
   if (e.pointsLeft != null && e.pointsRight != null) {
     parts.push(`${e.pointsLeft + e.pointsRight} pts (${e.pointsLeft}+${e.pointsRight})`);
   } else if (e.pointsLeft != null || e.pointsRight != null) {
@@ -117,7 +134,6 @@ export function entryScoreLine(e: EntryScoreFields): string {
   }
   if (e.spreadIn != null) parts.push(`${e.spreadIn.toFixed(1)}" spread`);
   if (e.weightLb != null) parts.push(`${Math.round(e.weightLb)} lb`);
-  if (e.brushlineScore != null && e.scoreConfidence) parts.push(`${e.scoreConfidence} confidence`);
   return parts.join(' · ');
 }
 
