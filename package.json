@@ -1,6 +1,6 @@
 {
   "name": "brushline",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "main": "expo-router/entry",
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
