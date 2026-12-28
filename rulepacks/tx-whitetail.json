@@ -1,5 +1,5 @@
 {
- "packId": "tx-whitetail-2026-27-20261214",
+ "packId": "tx-whitetail-2026-27-20261228",
  "state": "TX",
  "stateName": "Texas",
  "species": "White-tailed deer",
@@ -8,9 +8,9 @@
   "start": "2026-09-01",
   "end": "2027-08-31"
  },
- "builtAt": "2026-12-14",
- "reviewStatus": "reviewed",
- "reviewNote": "Built from TPWD county pages on 2026-12-14; reviewed by Chris on 2026-12-15.",
+ "builtAt": "2026-12-28",
+ "reviewStatus": "draft",
+ "reviewNote": "Generated automatically from TPWD county pages on 2026-12-28. Review rulepacks/REPORT.md, then approve.",
  "agency": "Texas Parks and Wildlife Department (TPWD)",
  "officialHome": "https://tpwd.texas.gov/regulations/outdoor-annual/hunting/deer",
  "countyPageBase": "https://tpwd.texas.gov/regulations/outdoor-annual/regs/counties/",
@@ -71,12 +71,12 @@
    {
     "title": "TPWD White-tailed Deer Seasons & Regulations 2026-2027",
     "url": "https://tpwd.texas.gov/regulations/outdoor-annual/hunting/deer",
-    "retrieved": "2026-12-14"
+    "retrieved": "2026-12-28"
    },
    {
     "title": "TPWD 2026-2027 Hunting Season Dates",
     "url": "https://tpwd.texas.gov/regulations/outdoor-annual/hunting/2026-2027-hunting-season-dates",
-    "retrieved": "2026-12-14"
+    "retrieved": "2026-12-28"
    }
   ]
  },
@@ -84,7 +84,7 @@
   "48001": {
    "name": "Anderson",
    "slug": "anderson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -144,7 +144,7 @@
   "48003": {
    "name": "Andrews",
    "slug": "andrews",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -188,7 +188,7 @@
   "48005": {
    "name": "Angelina",
    "slug": "angelina",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -251,7 +251,7 @@
   "48007": {
    "name": "Aransas",
    "slug": "aransas",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -294,7 +294,7 @@
   "48009": {
    "name": "Archer",
    "slug": "archer",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -342,7 +342,7 @@
   "48011": {
    "name": "Armstrong",
    "slug": "armstrong",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -390,7 +390,7 @@
   "48013": {
    "name": "Atascosa",
    "slug": "atascosa",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -433,7 +433,7 @@
   "48015": {
    "name": "Austin",
    "slug": "austin",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -493,7 +493,7 @@
   "48017": {
    "name": "Bailey",
    "slug": "bailey",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -537,7 +537,7 @@
   "48019": {
    "name": "Bandera",
    "slug": "bandera",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -585,7 +585,7 @@
   "48021": {
    "name": "Bastrop",
    "slug": "bastrop",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -645,7 +645,7 @@
   "48023": {
    "name": "Baylor",
    "slug": "baylor",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -693,7 +693,7 @@
   "48025": {
    "name": "Bee",
    "slug": "bee",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -736,7 +736,7 @@
   "48027": {
    "name": "Bell",
    "slug": "bell",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "east-of-ih-35",
@@ -837,7 +837,7 @@
   "48029": {
    "name": "Bexar",
    "slug": "bexar",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -885,7 +885,7 @@
   "48031": {
    "name": "Blanco",
    "slug": "blanco",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -933,7 +933,7 @@
   "48033": {
    "name": "Borden",
    "slug": "borden",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -981,7 +981,7 @@
   "48035": {
    "name": "Bosque",
    "slug": "bosque",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1029,7 +1029,7 @@
   "48037": {
    "name": "Bowie",
    "slug": "bowie",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1089,7 +1089,7 @@
   "48039": {
    "name": "Brazoria",
    "slug": "brazoria",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1149,7 +1149,7 @@
   "48041": {
    "name": "Brazos",
    "slug": "brazos",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1209,7 +1209,7 @@
   "48043": {
    "name": "Brewster",
    "slug": "brewster",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1257,7 +1257,7 @@
   "48045": {
    "name": "Briscoe",
    "slug": "briscoe",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1305,7 +1305,7 @@
   "48047": {
    "name": "Brooks",
    "slug": "brooks",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1348,7 +1348,7 @@
   "48049": {
    "name": "Brown",
    "slug": "brown",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1396,7 +1396,7 @@
   "48051": {
    "name": "Burleson",
    "slug": "burleson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1456,7 +1456,7 @@
   "48053": {
    "name": "Burnet",
    "slug": "burnet",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1504,7 +1504,7 @@
   "48055": {
    "name": "Caldwell",
    "slug": "caldwell",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1564,7 +1564,7 @@
   "48057": {
    "name": "Calhoun",
    "slug": "calhoun",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1607,7 +1607,7 @@
   "48059": {
    "name": "Callahan",
    "slug": "callahan",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1655,7 +1655,7 @@
   "48061": {
    "name": "Cameron",
    "slug": "cameron",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1698,7 +1698,7 @@
   "48063": {
    "name": "Camp",
    "slug": "camp",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1758,7 +1758,7 @@
   "48065": {
    "name": "Carson",
    "slug": "carson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1806,7 +1806,7 @@
   "48067": {
    "name": "Cass",
    "slug": "cass",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1866,7 +1866,7 @@
   "48069": {
    "name": "Castro",
    "slug": "castro",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1910,7 +1910,7 @@
   "48071": {
    "name": "Chambers",
    "slug": "chambers",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -1970,7 +1970,7 @@
   "48073": {
    "name": "Cherokee",
    "slug": "cherokee",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2030,7 +2030,7 @@
   "48075": {
    "name": "Childress",
    "slug": "childress",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2078,7 +2078,7 @@
   "48077": {
    "name": "Clay",
    "slug": "clay",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2126,7 +2126,7 @@
   "48079": {
    "name": "Cochran",
    "slug": "cochran",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2170,7 +2170,7 @@
   "48081": {
    "name": "Coke",
    "slug": "coke",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2218,7 +2218,7 @@
   "48083": {
    "name": "Coleman",
    "slug": "coleman",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2266,7 +2266,7 @@
   "48085": {
    "name": "Collin",
    "slug": "collin",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2325,7 +2325,7 @@
   "48087": {
    "name": "Collingsworth",
    "slug": "collingsworth",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2373,7 +2373,7 @@
   "48089": {
    "name": "Colorado",
    "slug": "colorado",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2433,7 +2433,7 @@
   "48091": {
    "name": "Comal",
    "slug": "comal",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "east-of-ih-35",
@@ -2534,7 +2534,7 @@
   "48093": {
    "name": "Comanche",
    "slug": "comanche",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2583,7 +2583,7 @@
   "48095": {
    "name": "Concho",
    "slug": "concho",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2631,7 +2631,7 @@
   "48097": {
    "name": "Cooke",
    "slug": "cooke",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2680,7 +2680,7 @@
   "48099": {
    "name": "Coryell",
    "slug": "coryell",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2728,7 +2728,7 @@
   "48101": {
    "name": "Cottle",
    "slug": "cottle",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2776,7 +2776,7 @@
   "48103": {
    "name": "Crane",
    "slug": "crane",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2824,7 +2824,7 @@
   "48105": {
    "name": "Crockett",
    "slug": "crockett",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2872,7 +2872,7 @@
   "48107": {
    "name": "Crosby",
    "slug": "crosby",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2920,7 +2920,7 @@
   "48109": {
    "name": "Culberson",
    "slug": "culberson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -2971,7 +2971,7 @@
   "48111": {
    "name": "Dallam",
    "slug": "dallam",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3015,7 +3015,7 @@
   "48113": {
    "name": "Dallas",
    "slug": "dallas",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3074,7 +3074,7 @@
   "48115": {
    "name": "Dawson",
    "slug": "dawson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3118,7 +3118,7 @@
   "48117": {
    "name": "Deaf Smith",
    "slug": "deaf-smith",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3162,7 +3162,7 @@
   "48119": {
    "name": "Delta",
    "slug": "delta",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3222,7 +3222,7 @@
   "48121": {
    "name": "Denton",
    "slug": "denton",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3271,7 +3271,7 @@
   "48123": {
    "name": "DeWitt",
    "slug": "dewitt",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3331,7 +3331,7 @@
   "48125": {
    "name": "Dickens",
    "slug": "dickens",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3379,7 +3379,7 @@
   "48127": {
    "name": "Dimmit",
    "slug": "dimmit",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3422,7 +3422,7 @@
   "48129": {
    "name": "Donley",
    "slug": "donley",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3470,7 +3470,7 @@
   "48131": {
    "name": "Duval",
    "slug": "duval",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3513,7 +3513,7 @@
   "48133": {
    "name": "Eastland",
    "slug": "eastland",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3562,7 +3562,7 @@
   "48135": {
    "name": "Ector",
    "slug": "ector",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3610,7 +3610,7 @@
   "48137": {
    "name": "Edwards",
    "slug": "edwards",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3658,7 +3658,7 @@
   "48139": {
    "name": "Ellis",
    "slug": "ellis",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3718,7 +3718,7 @@
   "48143": {
    "name": "Erath",
    "slug": "erath",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3767,7 +3767,7 @@
   "48145": {
    "name": "Falls",
    "slug": "falls",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3827,7 +3827,7 @@
   "48147": {
    "name": "Fannin",
    "slug": "fannin",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3887,7 +3887,7 @@
   "48149": {
    "name": "Fayette",
    "slug": "fayette",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3947,7 +3947,7 @@
   "48151": {
    "name": "Fisher",
    "slug": "fisher",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -3995,7 +3995,7 @@
   "48153": {
    "name": "Floyd",
    "slug": "floyd",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4043,7 +4043,7 @@
   "48155": {
    "name": "Foard",
    "slug": "foard",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4091,7 +4091,7 @@
   "48157": {
    "name": "Fort Bend",
    "slug": "fort-bend",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4151,7 +4151,7 @@
   "48159": {
    "name": "Franklin",
    "slug": "franklin",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4211,7 +4211,7 @@
   "48161": {
    "name": "Freestone",
    "slug": "freestone",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4271,7 +4271,7 @@
   "48163": {
    "name": "Frio",
    "slug": "frio",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4314,7 +4314,7 @@
   "48165": {
    "name": "Gaines",
    "slug": "gaines",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4358,7 +4358,7 @@
   "48167": {
    "name": "Galveston",
    "slug": "galveston",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4418,7 +4418,7 @@
   "48169": {
    "name": "Garza",
    "slug": "garza",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4466,7 +4466,7 @@
   "48171": {
    "name": "Gillespie",
    "slug": "gillespie",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4514,7 +4514,7 @@
   "48173": {
    "name": "Glasscock",
    "slug": "glasscock",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4562,7 +4562,7 @@
   "48175": {
    "name": "Goliad",
    "slug": "goliad",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4615,7 +4615,7 @@
   "48177": {
    "name": "Gonzales",
    "slug": "gonzales",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4675,7 +4675,7 @@
   "48179": {
    "name": "Gray",
    "slug": "gray",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4723,7 +4723,7 @@
   "48181": {
    "name": "Grayson",
    "slug": "grayson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4782,7 +4782,7 @@
   "48183": {
    "name": "Gregg",
    "slug": "gregg",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4842,7 +4842,7 @@
   "48185": {
    "name": "Grimes",
    "slug": "grimes",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4902,7 +4902,7 @@
   "48187": {
    "name": "Guadalupe",
    "slug": "guadalupe",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -4962,7 +4962,7 @@
   "48189": {
    "name": "Hale",
    "slug": "hale",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5006,7 +5006,7 @@
   "48191": {
    "name": "Hall",
    "slug": "hall",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5054,7 +5054,7 @@
   "48193": {
    "name": "Hamilton",
    "slug": "hamilton",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5102,7 +5102,7 @@
   "48195": {
    "name": "Hansford",
    "slug": "hansford",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5146,7 +5146,7 @@
   "48197": {
    "name": "Hardeman",
    "slug": "hardeman",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5194,7 +5194,7 @@
   "48199": {
    "name": "Hardin",
    "slug": "hardin",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5254,7 +5254,7 @@
   "48201": {
    "name": "Harris",
    "slug": "harris",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5314,7 +5314,7 @@
   "48203": {
    "name": "Harrison",
    "slug": "harrison",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5374,7 +5374,7 @@
   "48205": {
    "name": "Hartley",
    "slug": "hartley",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5418,7 +5418,7 @@
   "48207": {
    "name": "Haskell",
    "slug": "haskell",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5466,7 +5466,7 @@
   "48209": {
    "name": "Hays",
    "slug": "hays",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "east-of-ih-35",
@@ -5567,7 +5567,7 @@
   "48211": {
    "name": "Hemphill",
    "slug": "hemphill",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5615,7 +5615,7 @@
   "48213": {
    "name": "Henderson",
    "slug": "henderson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5675,7 +5675,7 @@
   "48215": {
    "name": "Hidalgo",
    "slug": "hidalgo",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5718,7 +5718,7 @@
   "48217": {
    "name": "Hill",
    "slug": "hill",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5766,7 +5766,7 @@
   "48219": {
    "name": "Hockley",
    "slug": "hockley",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5810,7 +5810,7 @@
   "48221": {
    "name": "Hood",
    "slug": "hood",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5859,7 +5859,7 @@
   "48223": {
    "name": "Hopkins",
    "slug": "hopkins",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5919,7 +5919,7 @@
   "48225": {
    "name": "Houston",
    "slug": "houston",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -5982,7 +5982,7 @@
   "48227": {
    "name": "Howard",
    "slug": "howard",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6030,7 +6030,7 @@
   "48231": {
    "name": "Hunt",
    "slug": "hunt",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6090,7 +6090,7 @@
   "48233": {
    "name": "Hutchinson",
    "slug": "hutchinson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6138,7 +6138,7 @@
   "48235": {
    "name": "Irion",
    "slug": "irion",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6186,7 +6186,7 @@
   "48237": {
    "name": "Jack",
    "slug": "jack",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6234,7 +6234,7 @@
   "48239": {
    "name": "Jackson",
    "slug": "jackson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6287,7 +6287,7 @@
   "48241": {
    "name": "Jasper",
    "slug": "jasper",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6350,7 +6350,7 @@
   "48243": {
    "name": "Jeff Davis",
    "slug": "jeff-davis",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6398,7 +6398,7 @@
   "48245": {
    "name": "Jefferson",
    "slug": "jefferson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6458,7 +6458,7 @@
   "48247": {
    "name": "Jim Hogg",
    "slug": "jim-hogg",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6501,7 +6501,7 @@
   "48249": {
    "name": "Jim Wells",
    "slug": "jim-wells",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6544,7 +6544,7 @@
   "48251": {
    "name": "Johnson",
    "slug": "johnson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6593,7 +6593,7 @@
   "48253": {
    "name": "Jones",
    "slug": "jones",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6641,7 +6641,7 @@
   "48255": {
    "name": "Karnes",
    "slug": "karnes",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6701,7 +6701,7 @@
   "48257": {
    "name": "Kaufman",
    "slug": "kaufman",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6761,7 +6761,7 @@
   "48259": {
    "name": "Kendall",
    "slug": "kendall",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6809,7 +6809,7 @@
   "48261": {
    "name": "Kenedy",
    "slug": "kenedy",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6852,7 +6852,7 @@
   "48263": {
    "name": "Kent",
    "slug": "kent",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6900,7 +6900,7 @@
   "48265": {
    "name": "Kerr",
    "slug": "kerr",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6948,7 +6948,7 @@
   "48267": {
    "name": "Kimble",
    "slug": "kimble",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -6996,7 +6996,7 @@
   "48269": {
    "name": "King",
    "slug": "king",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7044,7 +7044,7 @@
   "48271": {
    "name": "Kinney",
    "slug": "kinney",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "north-of-u-s-highway-90",
@@ -7128,7 +7128,7 @@
   "48273": {
    "name": "Kleberg",
    "slug": "kleberg",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7171,7 +7171,7 @@
   "48275": {
    "name": "Knox",
    "slug": "knox",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7219,7 +7219,7 @@
   "48277": {
    "name": "Lamar",
    "slug": "lamar",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7279,7 +7279,7 @@
   "48279": {
    "name": "Lamb",
    "slug": "lamb",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7323,7 +7323,7 @@
   "48281": {
    "name": "Lampasas",
    "slug": "lampasas",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7371,7 +7371,7 @@
   "48283": {
    "name": "La Salle",
    "slug": "lasalle",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7414,7 +7414,7 @@
   "48285": {
    "name": "Lavaca",
    "slug": "lavaca",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7474,7 +7474,7 @@
   "48287": {
    "name": "Lee",
    "slug": "lee",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7534,7 +7534,7 @@
   "48289": {
    "name": "Leon",
    "slug": "leon",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7594,7 +7594,7 @@
   "48291": {
    "name": "Liberty",
    "slug": "liberty",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7654,7 +7654,7 @@
   "48293": {
    "name": "Limestone",
    "slug": "limestone",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7714,7 +7714,7 @@
   "48295": {
    "name": "Lipscomb",
    "slug": "lipscomb",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7762,7 +7762,7 @@
   "48297": {
    "name": "Live Oak",
    "slug": "live-oak",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7805,7 +7805,7 @@
   "48299": {
    "name": "Llano",
    "slug": "llano",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7853,7 +7853,7 @@
   "48301": {
    "name": "Loving",
    "slug": "loving",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7901,7 +7901,7 @@
   "48303": {
    "name": "Lubbock",
    "slug": "lubbock",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7945,7 +7945,7 @@
   "48305": {
    "name": "Lynn",
    "slug": "lynn",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -7989,7 +7989,7 @@
   "48307": {
    "name": "McCulloch",
    "slug": "mcculloch",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8037,7 +8037,7 @@
   "48309": {
    "name": "McLennan",
    "slug": "mclennan",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8085,7 +8085,7 @@
   "48311": {
    "name": "McMullen",
    "slug": "mcmullen",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8128,7 +8128,7 @@
   "48313": {
    "name": "Madison",
    "slug": "madison",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8188,7 +8188,7 @@
   "48315": {
    "name": "Marion",
    "slug": "marion",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8248,7 +8248,7 @@
   "48317": {
    "name": "Martin",
    "slug": "martin",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8292,7 +8292,7 @@
   "48319": {
    "name": "Mason",
    "slug": "mason",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8340,7 +8340,7 @@
   "48321": {
    "name": "Matagorda",
    "slug": "matagorda",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8400,7 +8400,7 @@
   "48323": {
    "name": "Maverick",
    "slug": "maverick",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8443,7 +8443,7 @@
   "48325": {
    "name": "Medina",
    "slug": "medina",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "north-of-u-s-highway-90",
@@ -8527,7 +8527,7 @@
   "48327": {
    "name": "Menard",
    "slug": "menard",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8575,7 +8575,7 @@
   "48329": {
    "name": "Midland",
    "slug": "midland",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8623,7 +8623,7 @@
   "48331": {
    "name": "Milam",
    "slug": "milam",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8683,7 +8683,7 @@
   "48333": {
    "name": "Mills",
    "slug": "mills",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8731,7 +8731,7 @@
   "48335": {
    "name": "Mitchell",
    "slug": "mitchell",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8779,7 +8779,7 @@
   "48337": {
    "name": "Montague",
    "slug": "montague",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8831,7 +8831,7 @@
   "48339": {
    "name": "Montgomery",
    "slug": "montgomery",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8894,7 +8894,7 @@
   "48341": {
    "name": "Moore",
    "slug": "moore",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8938,7 +8938,7 @@
   "48343": {
    "name": "Morris",
    "slug": "morris",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -8998,7 +8998,7 @@
   "48345": {
    "name": "Motley",
    "slug": "motley",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9046,7 +9046,7 @@
   "48347": {
    "name": "Nacogdoches",
    "slug": "nacogdoches",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9109,7 +9109,7 @@
   "48349": {
    "name": "Navarro",
    "slug": "navarro",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9169,7 +9169,7 @@
   "48351": {
    "name": "Newton",
    "slug": "newton",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9232,7 +9232,7 @@
   "48353": {
    "name": "Nolan",
    "slug": "nolan",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9280,7 +9280,7 @@
   "48355": {
    "name": "Nueces",
    "slug": "nueces",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9323,7 +9323,7 @@
   "48357": {
    "name": "Ochiltree",
    "slug": "ochiltree",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9371,7 +9371,7 @@
   "48359": {
    "name": "Oldham",
    "slug": "oldham",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9415,7 +9415,7 @@
   "48361": {
    "name": "Orange",
    "slug": "orange",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9475,7 +9475,7 @@
   "48363": {
    "name": "Palo Pinto",
    "slug": "palo-pinto",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9523,7 +9523,7 @@
   "48365": {
    "name": "Panola",
    "slug": "panola",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9583,7 +9583,7 @@
   "48367": {
    "name": "Parker",
    "slug": "parker",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9632,7 +9632,7 @@
   "48369": {
    "name": "Parmer",
    "slug": "parmer",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9676,7 +9676,7 @@
   "48371": {
    "name": "Pecos",
    "slug": "pecos",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9724,7 +9724,7 @@
   "48373": {
    "name": "Polk",
    "slug": "polk",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9784,7 +9784,7 @@
   "48375": {
    "name": "Potter",
    "slug": "potter",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9828,7 +9828,7 @@
   "48377": {
    "name": "Presidio",
    "slug": "presidio",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9876,7 +9876,7 @@
   "48379": {
    "name": "Rains",
    "slug": "rains",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9936,7 +9936,7 @@
   "48381": {
    "name": "Randall",
    "slug": "randall",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -9980,7 +9980,7 @@
   "48383": {
    "name": "Reagan",
    "slug": "reagan",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10028,7 +10028,7 @@
   "48385": {
    "name": "Real",
    "slug": "real",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10076,7 +10076,7 @@
   "48387": {
    "name": "Red River",
    "slug": "red-river",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10136,7 +10136,7 @@
   "48389": {
    "name": "Reeves",
    "slug": "reeves",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10184,7 +10184,7 @@
   "48391": {
    "name": "Refugio",
    "slug": "refugio",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10227,7 +10227,7 @@
   "48393": {
    "name": "Roberts",
    "slug": "roberts",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10275,7 +10275,7 @@
   "48395": {
    "name": "Robertson",
    "slug": "robertson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10335,7 +10335,7 @@
   "48397": {
    "name": "Rockwall",
    "slug": "rockwall",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10386,7 +10386,7 @@
   "48399": {
    "name": "Runnels",
    "slug": "runnels",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10434,7 +10434,7 @@
   "48401": {
    "name": "Rusk",
    "slug": "rusk",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10494,7 +10494,7 @@
   "48403": {
    "name": "Sabine",
    "slug": "sabine",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10557,7 +10557,7 @@
   "48405": {
    "name": "San Augustine",
    "slug": "san-augustine",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10620,7 +10620,7 @@
   "48407": {
    "name": "San Jacinto",
    "slug": "san-jacinto",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10683,7 +10683,7 @@
   "48409": {
    "name": "San Patricio",
    "slug": "san-patricio",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10726,7 +10726,7 @@
   "48411": {
    "name": "San Saba",
    "slug": "san-saba",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10774,7 +10774,7 @@
   "48413": {
    "name": "Schleicher",
    "slug": "schleicher",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10822,7 +10822,7 @@
   "48415": {
    "name": "Scurry",
    "slug": "scurry",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10870,7 +10870,7 @@
   "48417": {
    "name": "Shackelford",
    "slug": "shackelford",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10918,7 +10918,7 @@
   "48419": {
    "name": "Shelby",
    "slug": "shelby",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -10981,7 +10981,7 @@
   "48421": {
    "name": "Sherman",
    "slug": "sherman",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11025,7 +11025,7 @@
   "48423": {
    "name": "Smith",
    "slug": "smith",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11085,7 +11085,7 @@
   "48425": {
    "name": "Somervell",
    "slug": "somervell",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11133,7 +11133,7 @@
   "48427": {
    "name": "Starr",
    "slug": "starr",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11176,7 +11176,7 @@
   "48429": {
    "name": "Stephens",
    "slug": "stephens",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11224,7 +11224,7 @@
   "48431": {
    "name": "Sterling",
    "slug": "sterling",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11272,7 +11272,7 @@
   "48433": {
    "name": "Stonewall",
    "slug": "stonewall",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11320,7 +11320,7 @@
   "48435": {
    "name": "Sutton",
    "slug": "sutton",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11368,7 +11368,7 @@
   "48437": {
    "name": "Swisher",
    "slug": "swisher",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11412,7 +11412,7 @@
   "48439": {
    "name": "Tarrant",
    "slug": "tarrant",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11461,7 +11461,7 @@
   "48441": {
    "name": "Taylor",
    "slug": "taylor",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11509,7 +11509,7 @@
   "48443": {
    "name": "Terrell",
    "slug": "terrell",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11557,7 +11557,7 @@
   "48445": {
    "name": "Terry",
    "slug": "terry",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11601,7 +11601,7 @@
   "48447": {
    "name": "Throckmorton",
    "slug": "throckmorton",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11649,7 +11649,7 @@
   "48449": {
    "name": "Titus",
    "slug": "titus",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11709,7 +11709,7 @@
   "48451": {
    "name": "Tom Green",
    "slug": "tom-green",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11757,7 +11757,7 @@
   "48453": {
    "name": "Travis",
    "slug": "travis",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "east-of-ih-35",
@@ -11858,7 +11858,7 @@
   "48455": {
    "name": "Trinity",
    "slug": "trinity",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11921,7 +11921,7 @@
   "48457": {
    "name": "Tyler",
    "slug": "tyler",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -11981,7 +11981,7 @@
   "48459": {
    "name": "Upshur",
    "slug": "upshur",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12041,7 +12041,7 @@
   "48461": {
    "name": "Upton",
    "slug": "upton",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12089,7 +12089,7 @@
   "48463": {
    "name": "Uvalde",
    "slug": "uvalde",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "north-of-u-s-highway-90",
@@ -12173,7 +12173,7 @@
   "48465": {
    "name": "Val Verde",
    "slug": "val-verde",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "north-of-a-line-beginning-at-the-international-bridge-and-proceeding-along-spur-239-to-u-s-hwy-90-and-thence-to-the-kinney-county-line",
@@ -12257,7 +12257,7 @@
   "48467": {
    "name": "Van Zandt",
    "slug": "van-zandt",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12317,7 +12317,7 @@
   "48469": {
    "name": "Victoria",
    "slug": "victoria",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12370,7 +12370,7 @@
   "48471": {
    "name": "Walker",
    "slug": "walker",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12433,7 +12433,7 @@
   "48473": {
    "name": "Waller",
    "slug": "waller",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12493,7 +12493,7 @@
   "48475": {
    "name": "Ward",
    "slug": "ward",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12541,7 +12541,7 @@
   "48477": {
    "name": "Washington",
    "slug": "washington",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12601,7 +12601,7 @@
   "48479": {
    "name": "Webb",
    "slug": "webb",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12644,7 +12644,7 @@
   "48481": {
    "name": "Wharton",
    "slug": "wharton",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12697,7 +12697,7 @@
   "48483": {
    "name": "Wheeler",
    "slug": "wheeler",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12745,7 +12745,7 @@
   "48485": {
    "name": "Wichita",
    "slug": "wichita",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12793,7 +12793,7 @@
   "48487": {
    "name": "Wilbarger",
    "slug": "wilbarger",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12841,7 +12841,7 @@
   "48489": {
    "name": "Willacy",
    "slug": "willacy",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -12884,7 +12884,7 @@
   "48491": {
    "name": "Williamson",
    "slug": "williamson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "east-of-ih-35",
@@ -12985,7 +12985,7 @@
   "48493": {
    "name": "Wilson",
    "slug": "wilson",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13045,7 +13045,7 @@
   "48495": {
    "name": "Winkler",
    "slug": "winkler",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13093,7 +13093,7 @@
   "48497": {
    "name": "Wise",
    "slug": "wise",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13145,7 +13145,7 @@
   "48499": {
    "name": "Wood",
    "slug": "wood",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13205,7 +13205,7 @@
   "48501": {
    "name": "Yoakum",
    "slug": "yoakum",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13249,7 +13249,7 @@
   "48503": {
    "name": "Young",
    "slug": "young",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13297,7 +13297,7 @@
   "48505": {
    "name": "Zapata",
    "slug": "zapata",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13340,7 +13340,7 @@
   "48507": {
    "name": "Zavala",
    "slug": "zavala",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-28",
    "units": [
     {
      "id": "all",
@@ -13382,11 +13382,9 @@
   }
  },
  "schema": 2,
- "contentHash": "fcf7fa883ea6aa0e",
+ "contentHash": "7189bb7183bbee58",
  "noWhitetailSeason": [
   "48141",
   "48229"
- ],
- "reviewedBy": "Chris",
- "reviewedAt": "2026-12-15"
+ ]
 }
