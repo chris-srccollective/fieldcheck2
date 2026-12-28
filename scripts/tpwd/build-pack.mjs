@@ -79,7 +79,15 @@ if (parsedArg > 0) {
 }
 
 const seasonYear = `${startYear}-${startYear + 1}`;
-const body = JSON.stringify(counties);
+// Hash the rules only, not retrieval dates: county entries carry a `retrieved`
+// date that changes every build, which made every weekly run look like a rule
+// change and try to open a pull request even when nothing changed.
+const stripRetrieved = (v) => Array.isArray(v)
+  ? v.map(stripRetrieved)
+  : v && typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'retrieved').map(([k, x]) => [k, stripRetrieved(x)]))
+    : v;
+const body = JSON.stringify(stripRetrieved(counties));
 const contentHash = createHash('sha256').update(body).digest('hex').slice(0, 16);
 
 const pack = {
