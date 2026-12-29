@@ -1,5 +1,13 @@
 // Trail-camera photo analysis: the result schema shared by the app and the server, a
 // validator that never trusts model output blindly, and a cautious summary. Pure TS.
+//
+// LEFT/RIGHT CONVENTION (everywhere: trail-cam overview/detail, Analyze marks, harvest
+// log, corrections, group entries): "left" and "right" always mean the DEER'S own left
+// and right, never the viewer's. A buck facing the camera has his left antler/ear on
+// the right side of the photo. Stored trail-cam results and labels were already saved
+// under this convention (DEER_SCHEMA always asked for the deer's left), so no stored
+// data changes meaning; Analyze marks were the odd one out (image left) and now match.
+// Marks are not persisted, so nothing stored needs converting there either.
 import type { TriState } from './types';
 import { photoScore, scoreText } from './score.ts';
 
@@ -18,7 +26,8 @@ export type SpreadVsEars = (typeof SPREAD_VS_EARS)[number];
 export interface DeerDetail {
   deerClass: DeerClass;
   antlers: (typeof ANTLER_STATES)[number];
-  /** Points on each antler (1 inch or longer, beam tip counts); null if not countable. */
+  /** Points on each antler (1 inch or longer, beam tip counts); null if not countable.
+      Left/right are the deer's own (see convention note at top of file). */
   pointsLeft: number | null;
   pointsRight: number | null;
   /** counted = every point seen; estimated = best guess (some tines hidden or blurry). */
@@ -71,7 +80,7 @@ const DEER_SCHEMA = {
     deerClass: { type: 'string', enum: [...DEER_CLASSES] },
     antlers: { type: 'string', enum: [...ANTLER_STATES] },
     pointsLeft: { type: ['integer', 'null'], description: "Points on the deer's left antler (viewer's right when it faces you), 0 to 20. Best estimate; null only if that antler is not visible at all." },
-    pointsRight: { type: ['integer', 'null'], description: "Points on the deer's right antler, 0 to 20. Best estimate; null only if that antler is not visible at all." },
+    pointsRight: { type: ['integer', 'null'], description: "Points on the deer's right antler (viewer's left when it faces you), 0 to 20. Best estimate; null only if that antler is not visible at all." },
     pointsConfidence: { type: 'string', enum: ['counted', 'estimated', 'unclear'], description: 'counted = you can see every point clearly; estimated = best guess with some tines hidden or blurry; unclear = antlers not visible.' },
     unbranchedAntler: { type: 'string', enum: ['yes', 'no', 'unsure'] },
     spreadVsEars: { type: 'string', enum: [...SPREAD_VS_EARS], description: 'Best estimate whenever both antlers and both ears are visible, even if the head is angled or ears are not fully alert; unclear only if antlers or ears cannot be seen.' },
@@ -129,6 +138,7 @@ export const DETAIL_JSON_SCHEMA = {
 
 const DEER_RULES = `Deer rules:
 - A point is a projection at least 1 inch long from a main beam or tine. The main beam tip counts as a point. Brow tines count.
+- Left and right always mean the deer's own left and right, not the viewer's: pointsLeft is the deer's left antler, which sits on the right side of the photo when the deer faces the camera.
 - Count each antler separately. Give your best count even when some tines are partly hidden, and set pointsConfidence to "estimated"; use "counted" only when you can see every point clearly. Use null for an antler only when it is not visible at all.
 - unbranchedAntler: give your best estimate. "yes" if at least one antler appears to have no more than one point (a spike side), "no" if both antlers appear branched. Use "unsure" only when an antler cannot be seen at all. The app labels confidence separately; do not withhold the estimate.
 - spreadVsEars compares the widest inside spread of the antlers with the distance between the ear tips. Always give your best estimate when both antlers and both ears are visible, even if the head is angled or the ears are not fully alert; use "unclear" only when antlers or ears cannot be seen. Set spreadConfidence to reflect angle, ear position, and photo quality instead of withholding the estimate.
@@ -245,8 +255,11 @@ export function mergeDetail(r: TrailcamResult, d: DetailResult | null): Trailcam
     // downgraded when the close-up itself was poor.
     spreadVsEars: det.spreadVsEars === 'unclear' ? base.spreadVsEars : det.spreadVsEars,
     spreadConfidence: det.spreadVsEars === 'unclear' ? base.spreadConfidence : d.imageQuality === 'poor' ? 'low' : det.spreadConfidence,
-    headOn: base.headOn || det.headOn,
-    earsAlert: base.earsAlert || det.earsAlert,
+    // Head angle and ear position are judged on the whole deer in the overview; the
+    // close-up crop must not inflate them (an OR here turned angled/ears-down bucks
+    // head-on/alert whenever either pass guessed so).
+    headOn: base.headOn,
+    earsAlert: base.earsAlert,
   };
   const animals = r.animals.map((a, i) => (i === idx ? { ...a, deer: merged } : a));
   return { ...r, animals, closeUp: true };
@@ -295,8 +308,13 @@ export function mainDeer(r: TrailcamResult, label?: TrailcamLabel): { species: S
     pointsRight: label && 'pointsRight' in label ? label.pointsRight ?? null : base?.pointsRight ?? null,
     pointsConfidence: label && ('pointsLeft' in label || 'pointsRight' in label) ? 'counted' : base?.pointsConfidence ?? 'unclear',
     unbranchedAntler: label?.unbranchedAntler ?? base?.unbranchedAntler ?? 'unsure',
-    spreadVsEars: base?.spreadVsEars ?? 'unclear',
-    spreadConfidence: base?.spreadConfidence ?? (base?.headOn && base?.earsAlert ? 'high' : base?.headOn || base?.earsAlert ? 'medium' : 'low'),
+    // A person's spread13 correction is a direct 13-inch call, so it replaces the
+    // model's spread-vs-ears estimate at high confidence. This is what the
+    // scoreboard and share-to-group read, so they reflect the correction too.
+    // (Photo quality can still cap the effective confidence downstream.)
+    spreadVsEars: label?.spread13 === 'yes' ? 'wider' : label?.spread13 === 'no' ? 'narrower' : base?.spreadVsEars ?? 'unclear',
+    spreadConfidence: label?.spread13 === 'yes' || label?.spread13 === 'no' ? 'high'
+      : base?.spreadConfidence ?? (base?.headOn && base?.earsAlert ? 'high' : base?.headOn || base?.earsAlert ? 'medium' : 'low'),
     headOn: base?.headOn ?? false,
     earsAlert: base?.earsAlert ?? false,
   } : undefined;
@@ -340,17 +358,27 @@ export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummar
 
   const spreadText = { likely_13_plus: 'spread likely 13"+', too_close: 'spread too close to call', likely_under_13: 'spread likely under 13"', cant_judge: "spread can't be judged from this angle" }[spreadCall];
   const conf = spreadConfidenceOf(d, r.imageQuality);
-  lines.unshift(`${ptsText} · ${spreadText}${spreadCall !== 'cant_judge' && conf !== 'high' ? ` (${conf} confidence estimate)` : ''}`);
-  const bs = photoScore(d);
+  const spreadCorrected = label?.spread13 === 'yes' || label?.spread13 === 'no';
+  lines.unshift(`${ptsText} · ${spreadText}${spreadCall !== 'cant_judge' && conf !== 'high' && !spreadCorrected ? ` (${conf} confidence estimate)` : ''}`);
+  const bs = photoScore(d, r.imageQuality);
   if (bs) lines.splice(1, 0, scoreText(bs));
   if (unbranched === 'yes') lines.push('At least one antler looks unbranched.');
 
-  // The estimate is always shown, but the legal line only moves on a medium/high-confidence
-  // estimate (or a person's correction): a low-confidence guess must not read as "may meet".
+  // The estimate is always shown, but the legal line only moves on a trusted field:
+  // a medium/high-confidence model estimate, or a person's correction OF THAT FIELD.
+  // Correcting one field must not promote the other field's low-confidence guess
+  // (the old shared boolean let an unbranched correction bless a low-confidence
+  // spread call, and vice versa). Trust is judged on the model's confidence before
+  // any spread13 correction, since that correction raises spreadConfidence to high
+  // in mainDeer and would otherwise re-bless the unbranched guess. An "unsure"
+  // correction trusts nothing.
   let antlerRestriction: PhotoSummary['antlerRestriction'] = 'unclear';
-  const legalConfident = conf !== 'low' || !!label?.spread13 || !!label?.unbranchedAntler;
-  if (legalConfident && (unbranched === 'yes' || spreadCall === 'likely_13_plus')) antlerRestriction = 'may_meet';
-  else if (legalConfident && unbranched === 'no' && spreadCall === 'likely_under_13') antlerRestriction = 'likely_not';
+  const modelDeer = mainDeer(r)?.deer;
+  const trustConf = modelDeer ? spreadConfidenceOf(modelDeer, r.imageQuality) : conf;
+  const unbranchedTrusted = label?.unbranchedAntler === 'yes' || label?.unbranchedAntler === 'no' || trustConf !== 'low';
+  const spreadTrusted = label?.spread13 === 'yes' || label?.spread13 === 'no' || trustConf !== 'low';
+  if ((unbranchedTrusted && unbranched === 'yes') || (spreadTrusted && spreadCall === 'likely_13_plus')) antlerRestriction = 'may_meet';
+  else if (unbranchedTrusted && spreadTrusted && unbranched === 'no' && spreadCall === 'likely_under_13') antlerRestriction = 'likely_not';
   lines.push({
     may_meet: 'Antler-restricted counties: may meet the restriction. Confirm in the field.',
     likely_not: 'Antler-restricted counties: likely NOT a legal buck.',
@@ -358,6 +386,35 @@ export function summarize(r: TrailcamResult, label?: TrailcamLabel): PhotoSummar
   }[antlerRestriction]);
 
   return { headline: `${m.species === 'white-tailed deer' ? 'Whitetail' : cap(m.species)} buck${d.antlers === 'velvet' ? ' (velvet)' : ''}`, isBuck: true, spreadCall, unbranched, antlerRestriction, lines };
+}
+
+/** "Can't judge" tab: bucks whose spread can't be judged OR whose antler-restriction
+    call is unclear (e.g. a wider-than-ears estimate at low confidence). */
+export function isCantJudge(s: PhotoSummary): boolean {
+  return s.isBuck && (s.spreadCall === 'cant_judge' || s.antlerRestriction === 'unclear');
+}
+
+export const DEER_SPECIES: readonly Species[] = ['white-tailed deer', 'mule deer', 'axis deer', 'fallow deer', 'sika deer', 'elk'];
+
+/** Default class for the correction form: non-deer (hog, person, empty, "other")
+    defaults to 'none', never 'buck'. */
+export function correctionClassOf(r: TrailcamResult, label?: TrailcamLabel): DeerClass | 'none' {
+  const m = mainDeer(r, label);
+  if (!m?.deer || !DEER_SPECIES.includes(m.species)) return 'none';
+  return m.deer.deerClass;
+}
+
+/** Builds a correction label, preserving the existing deer species (a corrected axis
+    or mule deer must not silently become a white-tailed deer). Only a photo with no
+    deer species on it falls back to white-tailed when the hunter says it is a deer. */
+export function correctionLabel(
+  cls: DeerClass | 'none',
+  existingSpecies: Species | undefined,
+  buck?: { unbranchedAntler: TriState; spread13: TriState; pointsLeft: number | null; pointsRight: number | null },
+): TrailcamLabel {
+  if (cls === 'none') return { species: 'other' };
+  const species = existingSpecies && DEER_SPECIES.includes(existingSpecies) ? existingSpecies : 'white-tailed deer';
+  return { species, deerClass: cls, ...(cls === 'buck' && buck ? buck : {}) };
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -373,6 +430,9 @@ export function pointsText(d: Pick<DeerDetail, 'pointsLeft' | 'pointsRight' | 'p
 // ---------------- spread-aid marks (auto-placed dots) ----------------
 
 export interface Mark { x: number; y: number; visible: boolean }
+/** Analyze marks. Left/right are the deer's own (see convention note at top):
+    earTipLeft/antlerLeft sit on the right side of the photo when the buck faces
+    the camera. Marks are shown live and never persisted. */
 export interface MarksResult {
   found: boolean;
   headOn: boolean;
@@ -401,12 +461,12 @@ export const MARKS_JSON_SCHEMA = {
     found: { type: 'boolean', description: 'true if a deer head with antlers is visible' },
     headOn: { type: 'boolean', description: 'the face points at the camera' },
     earsAlert: { type: 'boolean', description: 'both ears are up and out to the sides' },
-    earTipLeft: MARK_SCHEMA("Tip of the ear on the image's left side"),
-    earTipRight: MARK_SCHEMA("Tip of the ear on the image's right side"),
-    antlerLeft: MARK_SCHEMA("Inside edge of the main beam on the image's left side, at the widest point of the inside spread"),
-    antlerRight: MARK_SCHEMA("Inside edge of the main beam on the image's right side, at the widest point of the inside spread"),
-    pointsLeft: { type: ['integer', 'null'], description: "Points on the antler on the image's left, 0 to 20, best estimate; null if not visible." },
-    pointsRight: { type: ['integer', 'null'], description: "Points on the antler on the image's right, 0 to 20, best estimate; null if not visible." },
+    earTipLeft: MARK_SCHEMA("Tip of the deer's left ear (on the right side of the image when the deer faces the camera)"),
+    earTipRight: MARK_SCHEMA("Tip of the deer's right ear (on the left side of the image when the deer faces the camera)"),
+    antlerLeft: MARK_SCHEMA("Inside edge of the deer's left main beam, at the widest point of the inside spread (right side of the image when facing the camera)"),
+    antlerRight: MARK_SCHEMA("Inside edge of the deer's right main beam, at the widest point of the inside spread (left side of the image when facing the camera)"),
+    pointsLeft: { type: ['integer', 'null'], description: "Points on the deer's left antler, 0 to 20, best estimate; null if not visible." },
+    pointsRight: { type: ['integer', 'null'], description: "Points on the deer's right antler, 0 to 20, best estimate; null if not visible." },
     pointsConfidence: { type: 'string', enum: ['counted', 'estimated', 'unclear'] },
   },
   required: ['found', 'headOn', 'earsAlert', 'earTipLeft', 'earTipRight', 'antlerLeft', 'antlerRight', 'pointsLeft', 'pointsRight', 'pointsConfidence'],
@@ -417,6 +477,7 @@ Place four marks on the image for a spread check:
 - the outermost tip of each ear (the farthest point of the ear from the head, not the ear base),
 - the inside edge of each main beam where the inside spread between the antlers is widest.
 Coordinates are on a 0 to 1000 grid over the image: x runs 0 at the left edge to 1000 at the right edge, y runs 0 at the top to 1000 at the bottom. Locate each feature first, then read its grid position. The two ear tips sit at roughly the same height on a head-on deer; if yours differ a lot, recheck them. Be as precise as you can: the hunter will compare the two widths.
+Left and right always mean the deer's own left and right, not the viewer's: when the buck faces the camera, his left ear and left antler are on the right side of the image, and earTipLeft/antlerLeft/pointsLeft refer to that side.
 Also count the points on each antler (a point is at least 1 inch long; the beam tip and brow tines count). Give best estimates and set pointsConfidence.
 Reply with JSON in the required format.`;
 

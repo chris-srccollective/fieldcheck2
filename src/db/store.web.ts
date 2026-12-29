@@ -1,6 +1,7 @@
 // Browser stand-in for store.ts (used only by the web preview): same API, kept in memory
 // with a best-effort copy in localStorage. The phone app uses SQLite.
 import type { BagStatus, TriState, Weapon } from '../engine/types';
+import { bagStatusFromRows } from '../engine/bag';
 import type { TrailcamLabel, TrailcamResult } from '../engine/trailcam';
 
 export type EntryKind = 'sighting' | 'sign' | 'harvest';
@@ -50,16 +51,7 @@ export function listEntries(): LogEntry[] { return [...mem.entries]; }
 
 export function bagStatus(licenseYear: { start: string; end: string }, fips?: string, unitId?: string): BagStatus {
   const rows = mem.entries.filter((r) => r.kind === 'harvest' && r.date >= licenseYear.start && r.date <= licenseYear.end);
-  const sw = rows.filter((r) => !r.onMldp);
-  const here = rows.filter((r) => r.fips === fips && (r.unitId ?? undefined) === unitId);
-  return {
-    totalStatewide: sw.length,
-    bucksStatewide: sw.filter((r) => r.deerKind === 'buck').length,
-    totalInUnit: here.length,
-    bucksInUnit: here.filter((r) => r.deerKind === 'buck').length,
-    antlerlessInUnit: here.filter((r) => r.deerKind === 'antlerless').length,
-    branchedBucksInUnit: here.filter((r) => r.deerKind === 'buck' && r.unbranched !== 'yes').length,
-  };
+  return bagStatusFromRows(rows, fips, unitId);
 }
 
 // Trail-cam photos: memory only in the preview (blob: photo URLs die with the tab).

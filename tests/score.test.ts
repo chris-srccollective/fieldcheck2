@@ -79,3 +79,18 @@ test('weight from girth matches chart and interpolates', () => {
   assert.equal(weightFromGirth(10), null);
   assert.ok(liveFromDressed(126, 'buck')! > 150);
 });
+
+test('unclear spread takes the unknown-spread confidence penalty', () => {
+  const wider = photoScore(deer())!;
+  const unclear = photoScore(deer({ spreadVsEars: 'unclear' }))!;
+  assert.equal(unclear.confidencePct, wider.confidencePct - 8);
+});
+
+test('image quality caps photo score confidence', () => {
+  const good = photoScore(deer(), 'good')!;
+  const fair = photoScore(deer(), 'fair')!;
+  const poor = photoScore(deer(), 'poor')!;
+  assert.ok(poor.confidencePct < fair.confidencePct && fair.confidencePct < good.confidencePct);
+  assert.ok(poor.confidencePct <= 64, String(poor.confidencePct));
+  assert.equal(photoScore(deer())!.confidencePct, good.confidencePct); // omitted quality = no cap
+});

@@ -108,7 +108,9 @@ export function confidencePctFor(i: ScoreInputs): number {
   if (i.spreadConfidence === 'low') pct -= 18;
   if (i.headOn === false) pct -= 16;
   if (i.earsAlert === false) pct -= 9;
-  if (i.measuredSpreadIn == null && !i.spreadVsEars) pct -= 8;
+  // 'unclear' (or anything outside the known categories) is an unknown spread,
+  // same as a missing one: it must take the penalty, not slip past as truthy.
+  if (i.measuredSpreadIn == null && !(i.spreadVsEars && i.spreadVsEars in SPREAD_CATEGORY_IN)) pct -= 8;
   if (i.pointsLeft == null || i.pointsRight == null) pct -= 8;
   return clamp(Math.min(pct, TIER_CAP[i.confidence]), 30, 95);
 }
@@ -127,8 +129,8 @@ export function brushlineScore(i: ScoreInputs): BrushlineScore | null {
   if (left + right <= 0) return null;
 
   const spreadIn = i.measuredSpreadIn
-    ?? (i.spreadVsEars ? SPREAD_CATEGORY_IN[i.spreadVsEars] : undefined)
-    ?? clamp(10 + 0.8 * ((left + right) / 2), 9, 16); // unknown spread: estimate from frame
+    ?? (i.spreadVsEars && i.spreadVsEars in SPREAD_CATEGORY_IN ? SPREAD_CATEGORY_IN[i.spreadVsEars] : undefined)
+    ?? clamp(10 + 0.8 * ((left + right) / 2), 9, 16); // unknown/unclear spread: estimate from frame
   const leftIn = sideInches(left, spreadIn);
   const rightIn = sideInches(right, spreadIn);
   const classScore = Math.round(spreadIn + leftIn + rightIn);
@@ -149,16 +151,20 @@ export function brushlineScore(i: ScoreInputs): BrushlineScore | null {
   };
 }
 
-/** Photo score from a trail-cam/identifier deer detail. */
-export function photoScore(d: DeerDetail): BrushlineScore | null {
+/** Photo score from a trail-cam/identifier deer detail. Image quality caps the
+    effective spread confidence (poor photo = low, fair caps high at medium),
+    matching spreadConfidenceOf in trailcam.ts; callers pass the photo's quality. */
+export function photoScore(d: DeerDetail, imageQuality?: 'good' | 'fair' | 'poor'): BrushlineScore | null {
   if (d.deerClass !== 'buck') return null;
-  const conf: ConfidenceTier = d.pointsConfidence === 'counted' && d.spreadConfidence === 'high' ? 'high'
-    : d.pointsConfidence === 'unclear' || d.spreadConfidence === 'low' ? 'low' : 'medium';
+  const spreadConfidence: ConfidenceTier = imageQuality === 'poor' ? 'low'
+    : imageQuality === 'fair' && d.spreadConfidence === 'high' ? 'medium' : d.spreadConfidence;
+  const conf: ConfidenceTier = d.pointsConfidence === 'counted' && spreadConfidence === 'high' ? 'high'
+    : d.pointsConfidence === 'unclear' || spreadConfidence === 'low' ? 'low' : 'medium';
   return brushlineScore({
     pointsLeft: d.pointsLeft, pointsRight: d.pointsRight,
     spreadVsEars: d.spreadVsEars, antlers: d.antlers, confidence: conf, basis: 'photo',
     headOn: d.headOn, earsAlert: d.earsAlert,
-    pointsConfidence: d.pointsConfidence, spreadConfidence: d.spreadConfidence,
+    pointsConfidence: d.pointsConfidence, spreadConfidence,
   });
 }
 

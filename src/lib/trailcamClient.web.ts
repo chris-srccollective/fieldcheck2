@@ -38,7 +38,7 @@ export async function autoMarkPhoto(uri: string, w = 4, h = 3): Promise<AutoMark
   const m = (x: number, y: number) => ({ x, y, visible: true });
   return {
     imageUri: uri, width: w, height: h, closeUp: false,
-    marks: { found: true, headOn: true, earsAlert: true, earTipLeft: m(0.36, 0.52), earTipRight: m(0.64, 0.52), antlerLeft: m(0.33, 0.3), antlerRight: m(0.67, 0.3), pointsLeft: 4, pointsRight: 4, pointsConfidence: 'estimated' },
+    marks: { found: true, headOn: true, earsAlert: true, earTipLeft: m(0.64, 0.52), earTipRight: m(0.36, 0.52), antlerLeft: m(0.67, 0.3), antlerRight: m(0.33, 0.3), pointsLeft: 4, pointsRight: 4, pointsConfidence: 'estimated' },
   };
 }
 

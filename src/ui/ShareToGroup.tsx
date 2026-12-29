@@ -123,7 +123,7 @@ export function ShareToGroup({ payload, onClose }: { payload: SharePayload; onCl
             <Dim>{payload.summary}</Dim>
             <Dim style={{ marginTop: 6 }}>
               Only this photo and its score details are shared, only to the group you pick.
-              Your exact spot never leaves your phone.
+              Your exact spot is never shared.
             </Dim>
 
             {err ? <Text style={{ color: C.warn, fontSize: 15, marginTop: 10 }}>{err}</Text> : null}

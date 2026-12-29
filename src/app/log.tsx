@@ -20,7 +20,7 @@ const asTri = (v?: string): TriState | undefined => (v === 'yes' || v === 'no' |
 
 export default function LogScreen() {
   const PACK = usePack();
-  const params = useLocalSearchParams<{ harvest?: string; unbranched?: string; spread13?: string }>();
+  const params = useLocalSearchParams<{ harvest?: string; unbranched?: string; spread13?: string; nonce?: string }>();
   const s = useSession();
   const { locate, busy, error } = useLocate();
   const [entries, setEntries] = useState<LogEntry[]>([]);
@@ -43,13 +43,15 @@ export default function LogScreen() {
   const refresh = useCallback(() => setEntries(listEntries()), []);
   useFocusEffect(refresh);
 
-  // Prefill when arriving from "Log harvest" on the Check screen.
+  // Prefill when arriving from "Log harvest" on the Check screen. The nonce
+  // changes on every tap, so repeating the same harvest values still re-runs
+  // this and overwrites any stale unbranched/spread13 left in the form.
   useEffect(() => {
     if (params.harvest === 'buck' || params.harvest === 'antlerless') {
       setKind('harvest'); setDeerKind(params.harvest);
       setUnbranched(asTri(params.unbranched) ?? 'unsure'); setSpread13(asTri(params.spread13) ?? 'unsure');
     }
-  }, [params.harvest, params.unbranched, params.spread13]);
+  }, [params.harvest, params.unbranched, params.spread13, params.nonce]);
 
   async function addPhoto(camera: boolean, which: 'main' | 'side' = 'main') {
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return;
@@ -143,7 +145,7 @@ export default function LogScreen() {
                   <TextInput value={spreadIn} onChangeText={setSpreadIn} keyboardType="decimal-pad" placeholder="e.g. 14.5" placeholderTextColor={C.dim}
                     style={{ color: C.text, backgroundColor: C.card, borderRadius: 10, minHeight: 44, paddingHorizontal: 12, fontSize: 16 }} />
                   <Dim>Widest distance between the main beams, measured on the inside.</Dim>
-                  <Label>Points (left / right)</Label>
+                  <Label>Points (deer&apos;s left / deer&apos;s right)</Label>
                   <View style={{ flexDirection: 'row', gap: 10 }}>
                     {[[ptsL, setPtsL, 'Left'], [ptsR, setPtsR, 'Right']].map(([v, set, ph]) => (
                       <TextInput key={ph as string} value={v as string} onChangeText={set as (t: string) => void} keyboardType="number-pad" placeholder={ph as string} placeholderTextColor={C.dim}

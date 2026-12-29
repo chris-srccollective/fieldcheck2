@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Button, LinkButton, Card, Chips, Dim, Disclaimer, H, HeroCard, Label, ToggleRow, VerdictCard } from '../ui/components';
@@ -27,11 +27,21 @@ export default function CheckScreen() {
   const [picker, setPicker] = useState(false);
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [date, setDate] = useState(todayISO());
+  // True once the hunter moves the date off today by hand; a manually picked
+  // date is never auto-advanced, but the default "today" follows the calendar
+  // when the screen regains focus after midnight.
+  const dateManual = useRef(false);
+  const changeDate = (delta: number) => {
+    const next = addDays(date, delta);
+    dateManual.current = next !== todayISO();
+    setDate(next);
+  };
   const [deer, setDeer] = useState<DeerSubject>({ kind: 'buck', unbranched: 'unsure', spread13: 'unsure' });
   const [bagTick, setBagTick] = useState(0);
 
   // Refresh bag counts when returning from the log; pick up a spread-aid result.
   useFocusEffect(useCallback(() => {
+    if (!dateManual.current) setDate(todayISO());
     setBagTick((t) => t + 1);
     if (s.spreadSuggestion) { setDeer((d) => ({ ...d, kind: 'buck', spread13: s.spreadSuggestion })); setSession({ spreadSuggestion: undefined }); }
   }, [s.spreadSuggestion]));
@@ -94,9 +104,9 @@ export default function CheckScreen() {
 
         <Label>Date</Label>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Chips options={[{ value: 'prev', label: '‹' }]} value={undefined} onChange={() => setDate((d) => addDays(d, -1))} />
+          <Chips options={[{ value: 'prev', label: '‹' }]} value={undefined} onChange={() => changeDate(-1)} />
           <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', flex: 1, textAlign: 'center' }}>{fmtDate(date)}{date === todayISO() ? ' (today)' : ''}</Text>
-          <Chips options={[{ value: 'next', label: '›' }]} value={undefined} onChange={() => setDate((d) => addDays(d, 1))} />
+          <Chips options={[{ value: 'next', label: '›' }]} value={undefined} onChange={() => changeDate(1)} />
         </View>
       </HeroCard>
 
@@ -134,7 +144,7 @@ export default function CheckScreen() {
           <VerdictCard ev={ev} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><LinkButton title="County page" url={ev.sourceUrl} /></View>
-            <View style={{ flex: 1 }}><Button title="Log harvest" onPress={() => router.push({ pathname: '/log', params: { harvest: deer.kind, unbranched: deer.unbranched ?? '', spread13: deer.spread13 ?? '' } })} /></View>
+            <View style={{ flex: 1 }}><Button title="Log harvest" onPress={() => router.push({ pathname: '/log', params: { harvest: deer.kind, unbranched: deer.unbranched ?? '', spread13: deer.spread13 ?? '', nonce: String(Date.now()) } })} /></View>
           </View>
         </>
       ) : (

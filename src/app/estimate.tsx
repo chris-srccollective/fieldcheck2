@@ -15,8 +15,10 @@ import { setSession } from '../state/session';
 import { usePack } from '../lib/packStore';
 import { autoMarkPhoto, IS_SAMPLE } from '../lib/trailcamClient';
 
-const NAMES = ['left ear tip', 'right ear tip', 'inside of the left antler', 'inside of the right antler'];
-const SHORT = ['L ear', 'R ear', 'L antler', 'R antler'];
+// Left/right are the deer's own everywhere in Brushline: facing the camera, his
+// left ear/antler are on the right side of the photo.
+const NAMES = ["deer's left ear tip", "deer's right ear tip", "inside of the deer's left antler", "inside of the deer's right antler"];
+const SHORT = ['Deer L ear', 'Deer R ear', 'Deer L antler', 'Deer R antler'];
 const DOT_COLORS = [C.info, C.info, C.accent, C.accent];
 /** How close (screen points) a touch must be to grab a dot. Big enough for a thumb. */
 const GRAB = 36;
@@ -221,7 +223,7 @@ export default function EstimateScreen() {
       <HeroCard>
         <H>Spread aid</H>
         <Dim>{PACK.statewide.definitions.spreadTip}</Dim>
-        <Dim style={{ marginTop: 6 }}>Pick a photo and tap Analyze: it places the dots, estimates inside spread and points, and gives a Class Score (gross inches) plus a Confidence Score. Works best head-on with the ears up — angled heads, distance, brush and low light all throw it off.</Dim>
+        <Dim style={{ marginTop: 6 }}>Pick a photo and tap Analyze: it places the dots, estimates inside spread and points, and gives a Class Score (gross inches) plus a Confidence Score. Works best head-on with the ears up — angled heads, distance, brush and low light all throw it off. Left and right mean the deer's own left and right, so facing you, his left side is on the right of the photo.</Dim>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button title="Take photo" onPress={() => pick(true)} /></View>
           <View style={{ flex: 1 }}><Button title="From library" kind="ghost" onPress={() => pick(false)} /></View>

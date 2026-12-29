@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { Button, Card, HeroCard, Chips, Dim, H, Label } from '../ui/components';
 import { C } from '../ui/theme';
-import { mainDeer, summarize, type DeerClass, type TrailcamLabel } from '../engine/trailcam';
+import { correctionClassOf, correctionLabel, isCantJudge, mainDeer, summarize, type DeerClass } from '../engine/trailcam';
 import { photoScore } from '../engine/score';
 import { spreadInchesFromVsEars } from '../engine/groups';
 import { ShareToGroup, type SharePayload } from '../ui/ShareToGroup';
@@ -89,7 +89,7 @@ export default function TrailcamScreen() {
     if (!s) return filter === 'unjudged' && p.status === 'error';
     if (filter === 'bucks') return s.isBuck;
     if (filter === 'may') return s.antlerRestriction === 'may_meet';
-    if (filter === 'unjudged') return s.isBuck && s.spreadCall === 'cant_judge';
+    if (filter === 'unjudged') return isCantJudge(s);
     return !s.isBuck;
   });
   const pending = photos.filter((p) => p.status === 'pending' && !p.burstOf).length;
@@ -145,7 +145,7 @@ export default function TrailcamScreen() {
           .map(({ p }) => {
             if (!p.result) return null;
             const m = mainDeer(p.result, p.label ?? undefined);
-            const sc = m?.deer ? photoScore(m.deer) : null;
+            const sc = m?.deer ? photoScore(m.deer, p.result.imageQuality) : null;
             return sc ? { p, sc } : null;
           })
           .filter((x): x is NonNullable<typeof x> => !!x)
@@ -202,7 +202,7 @@ export default function TrailcamScreen() {
                 <Button title="Share to group" kind="ghost" onPress={() => {
                   const m = mainDeer(p.result!, p.label ?? undefined);
                   const d = m?.deer;
-                  const sc = d ? photoScore(d) : null;
+                  const sc = d ? photoScore(d, p.result!.imageQuality) : null;
                   setSharing({
                     kind: 'trailcam',
                     photoUri: p.photoUri,
@@ -236,8 +236,10 @@ export default function TrailcamScreen() {
 /** Lets the hunter fix what the photo check got wrong. Corrections become training data. */
 function Correction({ photo, onSaved }: { photo: TrailcamPhoto; onSaved: () => void }) {
   const s = summarize(photo.result!, photo.label ?? undefined);
-  const d = photo.result!.animals.find((a) => a.deer)?.deer;
-  const [cls, setCls] = useState<DeerClass | 'none'>(photo.label?.species && photo.label.species !== 'white-tailed deer' ? 'none' : photo.label?.deerClass ?? d?.deerClass ?? 'buck');
+  const m = mainDeer(photo.result!, photo.label ?? undefined);
+  const d = m?.deer;
+  // Non-deer photos default to "Not a deer", not Buck.
+  const [cls, setCls] = useState<DeerClass | 'none'>(correctionClassOf(photo.result!, photo.label ?? undefined));
   const [unb, setUnb] = useState<TriState>(photo.label?.unbranchedAntler ?? s.unbranched);
   const [sp, setSp] = useState<TriState>(photo.label?.spread13 ?? (s.spreadCall === 'likely_13_plus' ? 'yes' : s.spreadCall === 'likely_under_13' ? 'no' : 'unsure'));
   const [pl, setPl] = useState(String(photo.label?.pointsLeft ?? d?.pointsLeft ?? ''));
@@ -245,9 +247,9 @@ function Correction({ photo, onSaved }: { photo: TrailcamPhoto; onSaved: () => v
   const n = (t: string) => (/^\d{1,2}$/.test(t.trim()) ? Number(t.trim()) : null);
 
   function save() {
-    const label: TrailcamLabel = cls === 'none'
-      ? { species: 'other' }
-      : { species: 'white-tailed deer', deerClass: cls, ...(cls === 'buck' ? { unbranchedAntler: unb, spread13: sp, pointsLeft: n(pl), pointsRight: n(pr) } : {}) };
+    // Preserves the existing species: correcting an axis/mule deer must not
+    // silently turn it into a white-tailed deer.
+    const label = correctionLabel(cls, m?.species, { unbranchedAntler: unb, spread13: sp, pointsLeft: n(pl), pointsRight: n(pr) });
     setTrailcamLabel(photo.id, label);
     onSaved();
   }
@@ -258,7 +260,7 @@ function Correction({ photo, onSaved }: { photo: TrailcamPhoto; onSaved: () => v
       <Chips options={CLASSES} value={cls} onChange={setCls} />
       {cls === 'buck' ? (
         <>
-          <Label>Points (left / right)</Label>
+          <Label>Points (deer&apos;s left / deer&apos;s right)</Label>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput value={pl} onChangeText={setPl} keyboardType="number-pad" style={input} placeholder="L" placeholderTextColor={C.dim} />
             <TextInput value={pr} onChangeText={setPr} keyboardType="number-pad" style={input} placeholder="R" placeholderTextColor={C.dim} />

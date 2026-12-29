@@ -124,21 +124,23 @@ function checkBag(pack: RulePack, unit: RuleUnit, h: HunterContext, deer: DeerSu
   const sw = pack.statewide;
   const isBuck = deer.kind === 'buck';
 
+  // On an MLDP property deer are taken by MLDP tag: neither the statewide annual
+  // limit nor the county bag limits (including the one-branched-buck AR rule)
+  // apply. evaluate() keeps the uncertain MLDP warning instead of a false block.
   if (!h.onMldpProperty) {
     if (bag.totalStatewide >= sw.annualLimit) block(`Your log shows ${bag.totalStatewide} deer this license year; the statewide limit is ${sw.annualLimit}.`);
     if (isBuck && bag.bucksStatewide >= sw.annualBuckLimit) block(`Your log shows ${bag.bucksStatewide} bucks this license year; the statewide limit is ${sw.annualBuckLimit} bucks.`);
+    if (bag.totalInUnit >= unit.bag.total) block(`County limit reached: ${bag.totalInUnit} of ${unit.bag.total} deer logged here.`);
+    if (isBuck && bag.bucksInUnit >= unit.bag.bucks) block(`County buck limit reached: ${bag.bucksInUnit} of ${unit.bag.bucks} bucks logged here.`);
+    if (!isBuck && unit.bag.antlerless !== undefined && bag.antlerlessInUnit >= unit.bag.antlerless)
+      block(`County antlerless limit reached: ${bag.antlerlessInUnit} of ${unit.bag.antlerless} logged here.`);
+    if (isBuck && unit.antlerRestricted && bag.branchedBucksInUnit >= 1) {
+      if (deer.unbranched === 'no') block('You already logged a 13-inch-class buck (both antlers branched) in this county. Only one is allowed here; the second buck must have an unbranched antler.');
+      else if (deer.unbranched !== 'yes') warn('You already logged a 13-inch-class buck in this county. A second buck here must have at least one unbranched antler.');
+    }
   }
-  if (bag.totalInUnit >= unit.bag.total) block(`County limit reached: ${bag.totalInUnit} of ${unit.bag.total} deer logged here.`);
-  if (isBuck && bag.bucksInUnit >= unit.bag.bucks) block(`County buck limit reached: ${bag.bucksInUnit} of ${unit.bag.bucks} bucks logged here.`);
-  if (!isBuck && unit.bag.antlerless !== undefined && bag.antlerlessInUnit >= unit.bag.antlerless)
-    block(`County antlerless limit reached: ${bag.antlerlessInUnit} of ${unit.bag.antlerless} logged here.`);
-
-  if (isBuck && unit.antlerRestricted && bag.branchedBucksInUnit >= 1) {
-    if (deer.unbranched === 'no') block('You already logged a 13-inch-class buck (both antlers branched) in this county. Only one is allowed here; the second buck must have an unbranched antler.');
-    else if (deer.unbranched !== 'yes') warn('You already logged a 13-inch-class buck in this county. A second buck here must have at least one unbranched antler.');
-  }
-  if (status === 'ok') {
-    const left = Math.min(unit.bag.total - bag.totalInUnit, h.onMldpProperty ? Infinity : sw.annualLimit - bag.totalStatewide);
+  if (status === 'ok' && !h.onMldpProperty) {
+    const left = Math.min(unit.bag.total - bag.totalInUnit, sw.annualLimit - bag.totalStatewide);
     f.push({ level: 'ok', text: `Bag: ${left} deer left by your log (${unit.bag.total} total${unit.bag.bucks ? `, ${unit.bag.bucks} bucks` : ''}${unit.bag.antlerless ? `, ${unit.bag.antlerless} antlerless` : ''} in this county).` });
   }
   return { status: status as Status, findings: f };

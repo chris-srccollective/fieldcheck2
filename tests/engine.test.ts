@@ -162,3 +162,41 @@ test('GitHub page links become raw file links', async () => {
   assert.equal(rawUrl('https://github.com/me/brush/blob/main/rulepacks/tx-whitetail.json'), 'https://raw.githubusercontent.com/me/brush/main/rulepacks/tx-whitetail.json');
   assert.equal(rawUrl('https://raw.githubusercontent.com/me/brush/main/rulepacks/tx-whitetail.json'), 'https://raw.githubusercontent.com/me/brush/main/rulepacks/tx-whitetail.json');
 });
+
+// ---------- Batch B: MLDP bag, photo filenames ----------
+import { bagStatusFromRows, type BagRow } from '../src/engine/bag.ts';
+import { uniquePhotoFilename } from '../src/engine/photoName.ts';
+
+test('MLDP harvests are excluded from county and statewide bag totals', () => {
+  const row = (o: Partial<BagRow>): BagRow => ({ onMldp: 0, fips: FIPS.llano, unitId: 'all', deerKind: 'buck', unbranched: 'no', ...o });
+  const bag = bagStatusFromRows([
+    row({ onMldp: 1 }),                                  // MLDP buck here: counts nowhere
+    row({ onMldp: 1, deerKind: 'antlerless', unbranched: null }),
+    row({}),                                             // license buck here
+    row({ deerKind: 'antlerless', unbranched: null }),   // license antlerless here
+    row({ fips: FIPS.webb }),                            // license buck elsewhere
+  ], FIPS.llano, 'all');
+  assert.deepEqual(bag, {
+    totalStatewide: 3, bucksStatewide: 2,
+    totalInUnit: 2, bucksInUnit: 1, antlerlessInUnit: 1, branchedBucksInUnit: 1,
+  });
+});
+
+test('MLDP property: county bag limits do not block, warning stays', () => {
+  const full = { totalStatewide: 99, bucksStatewide: 99, totalInUnit: 99, bucksInUnit: 99, antlerlessInUnit: 99, branchedBucksInUnit: 1 };
+  const mldp = evaluate(pack, FIPS.jack, undefined, hunter({ onMldpProperty: true }), { kind: 'buck', unbranched: 'no', spread13: 'yes' }, full);
+  assert.equal(mldp.verdict, 'uncertain');
+  assert.ok(mldp.findings.some((f) => f.level === 'warn' && /MLDP/.test(f.text)));
+  assert.ok(!mldp.findings.some((f) => /limit reached|already logged/.test(f.text)));
+  const plain = evaluate(pack, FIPS.jack, undefined, hunter(), { kind: 'buck', unbranched: 'no', spread13: 'yes' }, full);
+  assert.equal(plain.verdict, 'conflict');
+});
+
+test('photo filenames are unique within the same millisecond', () => {
+  const a = uniquePhotoFilename('file:///x/photo.jpg', 1700000000000, 1, 'abc123');
+  const b = uniquePhotoFilename('file:///x/photo.jpg', 1700000000000, 2, 'abc123');
+  assert.notEqual(a, b);
+  assert.match(a, /^1700000000000-1-abc123\.jpg$/);
+  assert.equal(uniquePhotoFilename('file:///x/photo.PNG?ts=1', 5, 1, 'r'), '5-1-r.png');
+  assert.equal(uniquePhotoFilename('file:///x/photo.verylongext', 5, 1, ''), '5-1-x.jpg');
+});

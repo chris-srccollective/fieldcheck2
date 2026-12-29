@@ -18,11 +18,17 @@ until the two public env values below are set.
      (Rob's group) depend on it. Pro also raises storage to 100 GB and turns
      off pausing.
 
-2. **Run the migration**
+2. **Run the migrations** (in order)
    - Dashboard → **SQL Editor** → **New query**.
-   - Paste the entire contents of `supabase/migrations/0001_groups.sql` and **Run**.
-   - It should finish with "Success. No rows returned." The script is safe to
-     re-run if you need to.
+   - Paste the entire contents of each file below and **Run**, one at a time,
+     in this order:
+     1. `supabase/migrations/0001_groups.sql` — schema, RLS, storage bucket
+     2. `supabase/migrations/0002_fix_invite_code.sql` — invite-code function fix
+     3. `supabase/migrations/0003_two_score.sql` — Class + Confidence score columns
+     4. `supabase/migrations/0004_security_hardening.sql` — owner/ban protection,
+        signup display-name handling, pending-applicant profile visibility
+   - Each should finish with "Success. No rows returned." The scripts are safe
+     to re-run if you need to.
    - (Alternative if you install the Supabase CLI later: `supabase link` then
      `supabase db push` — same file, no need for both.)
 

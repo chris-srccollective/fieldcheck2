@@ -2,6 +2,8 @@
 import * as SQLite from 'expo-sqlite';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { BagStatus, TriState, Weapon } from '../engine/types';
+import { bagStatusFromRows } from '../engine/bag';
+import { uniquePhotoFilename } from '../engine/photoName';
 import type { TrailcamLabel, TrailcamResult } from '../engine/trailcam';
 
 export type EntryKind = 'sighting' | 'sign' | 'harvest';
@@ -47,7 +49,9 @@ export interface TrailcamPhoto {
   burstOf: number | null;
 }
 
-/** A saved deer lease / ranch for the Command Post. Coordinates never leave the phone. */
+/** A saved deer lease / ranch for the Command Post. Pins are stored on-device only;
+    coordinates are sent to the weather service (Open-Meteo) to fetch conditions,
+    and are never shared with other users. */
 export interface Property {
   id: number;
   name: string;
@@ -133,11 +137,14 @@ export function saveSettings(s: Settings) {
 }
 
 /** Copies a picked/captured photo into the app's own folder so it survives cache clears. */
+let photoSeq = 0;
 export function persistPhoto(uri: string): string {
   const dir = new Directory(Paths.document, 'photos');
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  const ext = (uri.split('.').pop() || 'jpg').split('?')[0].toLowerCase();
-  const dest = new File(dir, `${Date.now()}.${ext.length <= 4 ? ext : 'jpg'}`);
+  // Counter + random suffix: batch imports persist many photos in the same
+  // millisecond, and a bare timestamp name would overwrite earlier ones.
+  let dest = new File(dir, uniquePhotoFilename(uri, Date.now(), ++photoSeq, Math.random().toString(36).slice(2, 8)));
+  while (dest.exists) dest = new File(dir, uniquePhotoFilename(uri, Date.now(), ++photoSeq, Math.random().toString(36).slice(2, 8)));
   new File(uri).copy(dest);
   return dest.uri;
 }
@@ -163,21 +170,13 @@ export function listEntries(): LogEntry[] {
   return getDb().getAllSync<LogEntry>('SELECT * FROM entries ORDER BY createdAt DESC');
 }
 
-/** Bag counts for the license year, from logged harvests. MLDP-tagged deer don't count toward the statewide limit. */
+/** Bag counts for the license year, from logged harvests. MLDP-tagged deer count
+    toward neither the statewide nor the county limit (see engine/bag.ts). */
 export function bagStatus(licenseYear: { start: string; end: string }, fips?: string, unitId?: string): BagStatus {
   const rows = getDb().getAllSync<LogEntry>(
     `SELECT * FROM entries WHERE kind = 'harvest' AND date >= ? AND date <= ?`, licenseYear.start, licenseYear.end,
   );
-  const sw = rows.filter((r) => !r.onMldp);
-  const here = rows.filter((r) => r.fips === fips && (r.unitId ?? undefined) === unitId);
-  return {
-    totalStatewide: sw.length,
-    bucksStatewide: sw.filter((r) => r.deerKind === 'buck').length,
-    totalInUnit: here.length,
-    bucksInUnit: here.filter((r) => r.deerKind === 'buck').length,
-    antlerlessInUnit: here.filter((r) => r.deerKind === 'antlerless').length,
-    branchedBucksInUnit: here.filter((r) => r.deerKind === 'buck' && r.unbranched !== 'yes').length,
-  };
+  return bagStatusFromRows(rows, fips, unitId);
 }
 
 // ---------------- trail-cam photos ----------------

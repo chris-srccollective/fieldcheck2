@@ -82,7 +82,7 @@ export default function GroupsScreen() {
           <Dim>
             Private groups for your hunting buddies and tournaments — share your bucks,
             keep a scoreboard, and talk trash. Invite-only, no public boards, and your
-            exact spots never leave your phone.
+            exact spots are never shared.
           </Dim>
         </HeroCard>
         <Card>

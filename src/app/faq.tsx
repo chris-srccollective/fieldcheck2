@@ -38,7 +38,7 @@ const QA: [string, string][] = [
   ],
   [
     'Is my lease location shared?',
-    'No. Your saved leases and ranches stay on your phone — they’re never uploaded. When you search an address to place a pin, only the text you typed goes to the map lookup; the saved pin itself never leaves your phone. A group entry shares only the photo and score details you tap Share on, and the county name is optional and off unless you turn it on. Exact locations are never shared.',
+    'No. Your saved lease pins are stored on your phone, not uploaded or shared with other hunters. To show conditions at a lease, the app sends that pin’s coordinates to the weather service (Open-Meteo) and gets the forecast back — that’s the one time coordinates leave your phone, and it’s just to fetch weather. When you search an address to place a pin, only the text you typed goes to the map lookup. A group entry shares only the photo and score details you tap Share on, and the county name is optional and off unless you turn it on. Exact locations are never shared with other users.',
   ],
   [
     'Why did my old scores change?',

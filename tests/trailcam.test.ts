@@ -185,3 +185,92 @@ test('nearest dot grabs within reach only', () => {
   assert.equal(nearestDot(dots, { x: 95, y: 90 }, 36), 2);
   assert.equal(nearestDot(dots, { x: 50, y: 50 }, 36), -1);
 });
+
+// ---------------- Batch B: per-field legal trust, corrections, L/R ----------------
+import { correctionClassOf, correctionLabel, isCantJudge, mainDeer, MARKS_JSON_SCHEMA, MARKS_PROMPT } from '../src/engine/trailcam.ts';
+import { photoScore } from '../src/engine/score.ts';
+
+const lowConf = { spreadConfidence: 'low', headOn: false, earsAlert: false };
+
+test('per-field trust: correcting one field does not bless the other low-confidence guess', () => {
+  // Old bug: correcting unbranched promoted a low-confidence wider spread to may_meet.
+  const widerLow = validateResult(buck({ unbranchedAntler: 'no', spreadVsEars: 'wider', ...lowConf }))!;
+  assert.equal(summarize(widerLow).antlerRestriction, 'unclear');
+  assert.equal(summarize(widerLow, { unbranchedAntler: 'no' }).antlerRestriction, 'unclear');
+  assert.equal(summarize(widerLow, { spread13: 'unsure' }).antlerRestriction, 'unclear');
+  // Mirrored: correcting spread to under-13 must not bless a low-confidence unbranched guess.
+  const spikeLow = validateResult(buck({ unbranchedAntler: 'yes', spreadVsEars: 'narrower', pointsLeft: 1, ...lowConf }))!;
+  assert.equal(summarize(spikeLow, { spread13: 'no' }).antlerRestriction, 'unclear');
+});
+
+test('per-field trust: a corrected field itself moves the legal line', () => {
+  const widerLow = validateResult(buck({ unbranchedAntler: 'no', spreadVsEars: 'wider', ...lowConf }))!;
+  assert.equal(summarize(widerLow, { spread13: 'yes' }).antlerRestriction, 'may_meet');
+  assert.equal(summarize(widerLow, { spread13: 'no', unbranchedAntler: 'no' }).antlerRestriction, 'likely_not');
+  const spikeLow = validateResult(buck({ unbranchedAntler: 'yes', spreadVsEars: 'narrower', pointsLeft: 1, ...lowConf }))!;
+  assert.equal(summarize(spikeLow, { unbranchedAntler: 'yes' }).antlerRestriction, 'may_meet');
+  // Medium-confidence model estimate still counts without a correction.
+  const widerMed = validateResult(buck({ spreadVsEars: 'wider', spreadConfidence: 'medium' }))!;
+  assert.equal(summarize(widerMed).antlerRestriction, 'may_meet');
+});
+
+test('spread13 correction is reflected in mainDeer so scoreboard/share see it', () => {
+  const r = validateResult(buck({ spreadVsEars: 'narrower', ...lowConf }))!;
+  const yes = mainDeer(r, { spread13: 'yes' })!.deer!;
+  assert.equal(yes.spreadVsEars, 'wider');
+  assert.equal(yes.spreadConfidence, 'high');
+  const no = mainDeer(r, { spread13: 'no' })!.deer!;
+  assert.equal(no.spreadVsEars, 'narrower');
+  assert.equal(no.spreadConfidence, 'high');
+  assert.ok(photoScore(yes)!.classScore > photoScore(no)!.classScore);
+  // A corrected spread does not read as a low-confidence estimate, even on a poor photo.
+  const poor = validateResult(buck({ spreadVsEars: 'narrower', ...lowConf }, 'poor'))!;
+  assert.doesNotMatch(summarize(poor, { spread13: 'yes' }).lines[0], /confidence estimate/);
+});
+
+test('mergeDetail: close-up does not inflate headOn/earsAlert', () => {
+  const angled = mergeDetail(
+    validateResult(overview({ headOn: false, earsAlert: false }))!,
+    validateDetail(detail({ headOn: true, earsAlert: true })),
+  );
+  assert.equal(angled.animals[0].deer!.headOn, false);
+  assert.equal(angled.animals[0].deer!.earsAlert, false);
+  const headOn = mergeDetail(
+    validateResult(overview({ headOn: true, earsAlert: true }))!,
+    validateDetail(detail({ headOn: false, earsAlert: false })),
+  );
+  assert.equal(headOn.animals[0].deer!.headOn, true);
+  assert.equal(headOn.animals[0].deer!.earsAlert, true);
+});
+
+test('correction defaults: non-deer is none, species is preserved', () => {
+  const hog = validateResult({ imageQuality: 'good', empty: false, notes: '', animals: [{ species: 'feral hog', count: 2 }] })!;
+  assert.equal(correctionClassOf(hog), 'none');
+  const empty = validateResult({ imageQuality: 'good', empty: true, animals: [], notes: '' })!;
+  assert.equal(correctionClassOf(empty), 'none');
+  const axis = validateResult({ imageQuality: 'good', empty: false, notes: '', animals: [{ species: 'axis deer', count: 1, deer: { deerClass: 'buck', antlers: 'hard', pointsLeft: 3, pointsRight: 3, unbranchedAntler: 'no', spreadVsEars: 'wider', headOn: true, earsAlert: true } }] })!;
+  assert.equal(correctionClassOf(axis), 'buck');
+  assert.equal(correctionClassOf(axis, { species: 'other' }), 'none');
+  const fields = { unbranchedAntler: 'no' as const, spread13: 'yes' as const, pointsLeft: 3, pointsRight: 3 };
+  assert.equal(correctionLabel('buck', 'axis deer', fields).species, 'axis deer');
+  assert.equal(correctionLabel('doe', 'mule deer').species, 'mule deer');
+  assert.equal(correctionLabel('buck', 'feral hog', fields).species, 'white-tailed deer');
+  assert.deepEqual(correctionLabel('none', 'axis deer'), { species: 'other' });
+});
+
+test("can't-judge includes unclear antler-restriction bucks", () => {
+  const lowWider = summarize(validateResult(buck({ spreadVsEars: 'wider', ...lowConf }))!);
+  assert.equal(lowWider.antlerRestriction, 'unclear');
+  assert.equal(isCantJudge(lowWider), true);
+  assert.equal(isCantJudge(summarize(validateResult(buck({ spreadVsEars: 'unclear' }))!)), true);
+  assert.equal(isCantJudge(summarize(validateResult(buck())!)), false); // may_meet
+  assert.equal(isCantJudge(summarize(validateResult(buck({ deerClass: 'doe' }))!)), false);
+});
+
+test("marks use the deer's own left/right, like the deer schema", () => {
+  const schema = JSON.stringify(MARKS_JSON_SCHEMA);
+  assert.match(schema, /deer's left ear/);
+  assert.match(schema, /deer's left antler/);
+  assert.doesNotMatch(schema, /image's left/);
+  assert.match(MARKS_PROMPT, /deer's own left and right/);
+});
